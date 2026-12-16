@@ -30,7 +30,7 @@
 	 * Type, spacing, corners, shadow geometry and motion: the mock's literals (SPEC §2.2, §2.3, §2.5;
 	 * ADR-017 Typography, Radii). Obsidian's --font-ui-*, --size-* and --radius-* are not read.
 	 */
-	--ai-agent-panel-font-ui: "AI Agent Panel Rubik", var(--font-interface);
+	--ai-agent-panel-font-ui: "AI Agent Panel Geist", var(--font-interface);
 	--ai-agent-panel-font-mono: "AI Agent Panel Geist Mono", var(--font-monospace);
 	--ai-agent-panel-font-size-label: 10.5px;
 	--ai-agent-panel-font-size-caption: 11px;
@@ -151,39 +151,32 @@
  * draw in the panel's mode. Both declare the same tokens.
  */
 .ai-agent-panel-scope.is-light {
-	/* Surfaces, lines and text: the Gummy kit and neutrals mixed from paper and ink (ADR-017 Brand colors). */
-	--ai-agent-panel-bg: #fffaf3;
-	--ai-agent-panel-bg-recessed: #f6f1eb;
-	--ai-agent-panel-surface: #fffdf9;
-	--ai-agent-panel-fill: #f2ece7;
-	--ai-agent-panel-fill-hover: #ede8e4;
-	--ai-agent-panel-track: #e9e3e0;
-	--ai-agent-panel-strip: #ede8e4;
-	--ai-agent-panel-line: #dfd9d8;
-	--ai-agent-panel-line-strong: rgba(36, 25, 50, 0.18);
+	/* Surfaces, lines and text (generator/common.css). */
+	--ai-agent-panel-bg: #fbfbfa;
+	--ai-agent-panel-bg-recessed: #f4f4f2;
+	--ai-agent-panel-surface: #ffffff;
+	--ai-agent-panel-fill: #f0f0ed;
+	--ai-agent-panel-fill-hover: #f0f0ed;
+	--ai-agent-panel-track: #e6e6e2;
+	--ai-agent-panel-strip: #ebebe7;
+	--ai-agent-panel-line: rgba(24, 24, 32, 0.08);
+	--ai-agent-panel-line-strong: rgba(24, 24, 32, 0.14);
 	--ai-agent-panel-cover: rgba(220, 220, 220, 0.4);
 	--ai-agent-panel-bg-translucent: color-mix(in srgb, var(--ai-agent-panel-bg) 80%, transparent);
 	--ai-agent-panel-mono: #000000;
-	--ai-agent-panel-text: #241932;
-	--ai-agent-panel-text-muted: #594f64;
-	--ai-agent-panel-text-faint: #594f64;
-	/* Accent: Mint, the tool's color, never a decision; no text in Mint on light surfaces (ADR-017 Accent). */
-	--ai-agent-panel-accent: #52dfbf;
-	--ai-agent-panel-on-accent: #241932;
-	--ai-agent-panel-accent-text: #241932;
-	--ai-agent-panel-accent-hover: #1db998;
-	--ai-agent-panel-accent-soft: color-mix(in srgb, var(--ai-agent-panel-accent) 14%, transparent);
-	--ai-agent-panel-accent-line: color-mix(in srgb, var(--ai-agent-panel-accent) 60%, transparent);
-	--ai-agent-panel-selection: color-mix(in srgb, var(--ai-agent-panel-accent) 30%, transparent);
-	--ai-agent-panel-focus: #241932;
-	/* Filled action buttons: ink, so no product color means approve. */
-	--ai-agent-panel-primary: #241932;
-	--ai-agent-panel-on-primary: #fffaf3;
-	--ai-agent-panel-primary-hover: #453b4f;
-	/* Obsidian's accent, for the Accent prompt color only. */
-	--ai-agent-panel-host-accent: var(--interactive-accent);
+	--ai-agent-panel-text: #1b1b20;
+	--ai-agent-panel-text-muted: #53535d;
+	--ai-agent-panel-text-faint: #666670;
+	/* Accent: Obsidian's, read here only; variants per ADR-017 Accent. */
+	--ai-agent-panel-accent: var(--interactive-accent);
+	--ai-agent-panel-on-accent: var(--text-on-accent);
+	--ai-agent-panel-accent-text: color-mix(in srgb, var(--ai-agent-panel-accent), black 5%);
+	--ai-agent-panel-accent-hover: color-mix(in srgb, var(--ai-agent-panel-accent), black 8%);
+	--ai-agent-panel-accent-soft: color-mix(in srgb, var(--ai-agent-panel-accent) 9%, transparent);
+	--ai-agent-panel-accent-line: color-mix(in srgb, var(--ai-agent-panel-accent) 40%, transparent);
+	--ai-agent-panel-selection: color-mix(in srgb, var(--ai-agent-panel-accent) 20%, transparent);
 	/* Status and diff. */
-	--ai-agent-panel-ok: #127745;
+	--ai-agent-panel-ok: #147c49;
 	--ai-agent-panel-error: #c83534;
 	--ai-agent-panel-sponsor: #bf3989;
 	--ai-agent-panel-warning: #a55808;
@@ -192,7 +185,7 @@
 	--ai-agent-panel-warning-soft: rgba(168, 90, 8, 0.08);
 	--ai-agent-panel-error-line: rgba(204, 59, 58, 0.4);
 	--ai-agent-panel-warning-line: rgba(168, 90, 8, 0.4);
-	--ai-agent-panel-added: #127745;
+	--ai-agent-panel-added: #147c49;
 	--ai-agent-panel-removed: #c83534;
 	--ai-agent-panel-added-soft: rgba(22, 134, 79, 0.09);
 	--ai-agent-panel-removed-soft: rgba(204, 59, 58, 0.08);
@@ -229,9 +222,9 @@
 	--ai-agent-panel-prompt-rose-fill: #fbeef1;
 	--ai-agent-panel-prompt-rose-line: #ecc6d0;
 	--ai-agent-panel-prompt-rose-ink: #bd4166;
-	--ai-agent-panel-prompt-accent-fill: color-mix(in srgb, var(--ai-agent-panel-host-accent) 8%, var(--ai-agent-panel-bg));
-	--ai-agent-panel-prompt-accent-line: color-mix(in srgb, var(--ai-agent-panel-host-accent) 40%, transparent);
-	--ai-agent-panel-prompt-accent-ink: color-mix(in srgb, var(--ai-agent-panel-host-accent), black 11%);
+	--ai-agent-panel-prompt-accent-fill: color-mix(in srgb, var(--ai-agent-panel-accent) 8%, var(--ai-agent-panel-bg));
+	--ai-agent-panel-prompt-accent-line: var(--ai-agent-panel-accent-line);
+	--ai-agent-panel-prompt-accent-ink: color-mix(in srgb, var(--ai-agent-panel-accent), black 11%);
 	/* Categories: context legend, meters; the boards order blue, purple, cyan, orange, green, pink. */
 	--ai-agent-panel-cat-1: #2f6fe0;
 	--ai-agent-panel-cat-2: #7b4fd6;
@@ -280,7 +273,7 @@
 	--background-modifier-active-hover: var(--ai-agent-panel-accent-soft);
 	--background-modifier-border: var(--ai-agent-panel-line);
 	--background-modifier-border-hover: var(--ai-agent-panel-line-strong);
-	--background-modifier-border-focus: var(--ai-agent-panel-focus);
+	--background-modifier-border-focus: var(--ai-agent-panel-accent);
 	--background-modifier-cover: var(--ai-agent-panel-cover);
 	--background-modifier-error: var(--ai-agent-panel-error);
 	--background-modifier-error-hover: var(--ai-agent-panel-error);
@@ -352,7 +345,7 @@
 	--search-icon-color: var(--ai-agent-panel-text-muted);
 	--search-clear-button-color: var(--ai-agent-panel-text-muted);
 	--checkbox-color: var(--ai-agent-panel-accent);
-	--checkbox-marker-color: var(--ai-agent-panel-on-accent);
+	--checkbox-marker-color: var(--ai-agent-panel-bg);
 	--checkbox-border-color: var(--ai-agent-panel-text-faint);
 	--checkbox-border-color-hover: var(--ai-agent-panel-text-muted);
 	--slider-fill-background: var(--ai-agent-panel-accent);
@@ -385,37 +378,30 @@
 }
 
 .ai-agent-panel-scope.is-dark {
-	/* Surfaces, lines and text: the Gummy kit and neutrals mixed from ink and paper (ADR-017 Brand colors). */
-	--ai-agent-panel-bg: #241932;
-	--ai-agent-panel-bg-recessed: #241932;
-	--ai-agent-panel-surface: #2f243c;
-	--ai-agent-panel-fill: #382d43;
-	--ai-agent-panel-fill-hover: #3e3449;
-	--ai-agent-panel-track: #43384d;
-	--ai-agent-panel-strip: #3e3449;
-	--ai-agent-panel-line: rgba(255, 250, 243, 0.12);
-	--ai-agent-panel-line-strong: rgba(255, 250, 243, 0.2);
+	/* Surfaces, lines and text (generator/common.css). */
+	--ai-agent-panel-bg: #141417;
+	--ai-agent-panel-bg-recessed: #18181c;
+	--ai-agent-panel-surface: #1d1d22;
+	--ai-agent-panel-fill: #26262c;
+	--ai-agent-panel-fill-hover: #26262c;
+	--ai-agent-panel-track: #2f2f36;
+	--ai-agent-panel-strip: #222227;
+	--ai-agent-panel-line: rgba(255, 255, 255, 0.07);
+	--ai-agent-panel-line-strong: rgba(255, 255, 255, 0.12);
 	--ai-agent-panel-cover: rgba(10, 10, 10, 0.4);
 	--ai-agent-panel-bg-translucent: color-mix(in srgb, var(--ai-agent-panel-bg) 80%, transparent);
 	--ai-agent-panel-mono: #ffffff;
-	--ai-agent-panel-text: #fffaf3;
-	--ai-agent-panel-text-muted: #c8c2c3;
-	--ai-agent-panel-text-faint: #b9b2b5;
-	/* Accent: Mint, the tool's color, never a decision (ADR-017 Accent). */
-	--ai-agent-panel-accent: #52dfbf;
-	--ai-agent-panel-on-accent: #241932;
-	--ai-agent-panel-accent-text: #52dfbf;
-	--ai-agent-panel-accent-hover: #daf8ee;
-	--ai-agent-panel-accent-soft: color-mix(in srgb, var(--ai-agent-panel-accent) 14%, transparent);
-	--ai-agent-panel-accent-line: color-mix(in srgb, var(--ai-agent-panel-accent) 45%, transparent);
-	--ai-agent-panel-selection: color-mix(in srgb, var(--ai-agent-panel-accent) 28%, transparent);
-	--ai-agent-panel-focus: #52dfbf;
-	/* Filled action buttons: paper, so no product color means approve. */
-	--ai-agent-panel-primary: #fffaf3;
-	--ai-agent-panel-on-primary: #241932;
-	--ai-agent-panel-primary-hover: #ded8d6;
-	/* Obsidian's accent, for the Accent prompt color only. */
-	--ai-agent-panel-host-accent: var(--interactive-accent);
+	--ai-agent-panel-text: #ededf0;
+	--ai-agent-panel-text-muted: #a6a6b0;
+	--ai-agent-panel-text-faint: #96969f;
+	/* Accent: Obsidian's, read here only; variants per ADR-017 Accent. */
+	--ai-agent-panel-accent: var(--interactive-accent);
+	--ai-agent-panel-on-accent: var(--text-on-accent);
+	--ai-agent-panel-accent-text: color-mix(in srgb, var(--ai-agent-panel-accent), white 40%);
+	--ai-agent-panel-accent-hover: color-mix(in srgb, var(--ai-agent-panel-accent), white 8%);
+	--ai-agent-panel-accent-soft: color-mix(in srgb, var(--ai-agent-panel-accent) 15%, transparent);
+	--ai-agent-panel-accent-line: color-mix(in srgb, var(--ai-agent-panel-accent) 50%, transparent);
+	--ai-agent-panel-selection: color-mix(in srgb, var(--ai-agent-panel-accent) 33%, transparent);
 	/* Status and diff. */
 	--ai-agent-panel-ok: #4fc58c;
 	--ai-agent-panel-error: #f2706f;
@@ -463,9 +449,9 @@
 	--ai-agent-panel-prompt-rose-fill: #2a1f24;
 	--ai-agent-panel-prompt-rose-line: rgba(232, 140, 166, 0.34);
 	--ai-agent-panel-prompt-rose-ink: #e88ca6;
-	--ai-agent-panel-prompt-accent-fill: color-mix(in srgb, var(--ai-agent-panel-host-accent) 16%, var(--ai-agent-panel-bg));
-	--ai-agent-panel-prompt-accent-line: color-mix(in srgb, var(--ai-agent-panel-host-accent) 50%, transparent);
-	--ai-agent-panel-prompt-accent-ink: color-mix(in srgb, var(--ai-agent-panel-host-accent), white 40%);
+	--ai-agent-panel-prompt-accent-fill: color-mix(in srgb, var(--ai-agent-panel-accent) 16%, var(--ai-agent-panel-bg));
+	--ai-agent-panel-prompt-accent-line: var(--ai-agent-panel-accent-line);
+	--ai-agent-panel-prompt-accent-ink: var(--ai-agent-panel-accent-text);
 	/* Categories: context legend, meters; the boards order blue, purple, cyan, orange, green, pink. */
 	--ai-agent-panel-cat-1: #6ea8fe;
 	--ai-agent-panel-cat-2: #b38cff;
@@ -514,7 +500,7 @@
 	--background-modifier-active-hover: var(--ai-agent-panel-accent-soft);
 	--background-modifier-border: var(--ai-agent-panel-line);
 	--background-modifier-border-hover: var(--ai-agent-panel-line-strong);
-	--background-modifier-border-focus: var(--ai-agent-panel-focus);
+	--background-modifier-border-focus: var(--ai-agent-panel-accent);
 	--background-modifier-cover: var(--ai-agent-panel-cover);
 	--background-modifier-error: var(--ai-agent-panel-error);
 	--background-modifier-error-hover: var(--ai-agent-panel-error);
@@ -586,7 +572,7 @@
 	--search-icon-color: var(--ai-agent-panel-text-muted);
 	--search-clear-button-color: var(--ai-agent-panel-text-muted);
 	--checkbox-color: var(--ai-agent-panel-accent);
-	--checkbox-marker-color: var(--ai-agent-panel-on-accent);
+	--checkbox-marker-color: var(--ai-agent-panel-bg);
 	--checkbox-border-color: var(--ai-agent-panel-text-faint);
 	--checkbox-border-color-hover: var(--ai-agent-panel-text-muted);
 	--slider-fill-background: var(--ai-agent-panel-accent);
@@ -891,7 +877,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-icon-button:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -1095,7 +1081,7 @@
 
 .ai-agent-panel .ai-agent-panel-changes-chip:focus-visible,
 .ai-agent-panel .ai-agent-panel-changes-transcript:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -1362,7 +1348,7 @@
 }
 
 .ai-agent-panel-board .workspace-tab-header:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -1701,7 +1687,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-switcher:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -1808,7 +1794,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-column-filter input:focus {
-	box-shadow: var(--ai-agent-panel-shadow-ring) var(--ai-agent-panel-focus);
+	box-shadow: var(--ai-agent-panel-shadow-ring) var(--ai-agent-panel-accent-line);
 }
 
 .ai-agent-panel-column-list {
@@ -1850,7 +1836,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-column-section-header:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -1952,7 +1938,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-column-row-main:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -2120,7 +2106,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-fold:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -2242,7 +2228,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-event-toggle:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -2266,7 +2252,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-event-action:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -2339,7 +2325,7 @@
 }
 
 .ai-agent-panel-event-text:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 2px;
 }
 
@@ -2726,7 +2712,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-prompt-pin-bar:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -2776,7 +2762,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-rail-tick:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 0;
 }
 
@@ -2988,7 +2974,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-held-cancel:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -3229,7 +3215,7 @@
 .ai-agent-panel .ai-agent-panel-turn-action:focus-visible,
 .ai-agent-panel-turn-figures:focus-visible,
 .ai-agent-panel .ai-agent-panel-turn-thinking-toggle:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -3392,7 +3378,7 @@
 
 /* Focus moves to the card when the pressed button gives way to the outcome. */
 .ai-agent-panel-card:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 2px;
 }
 
@@ -3627,12 +3613,12 @@
 
 .ai-agent-panel .ai-agent-panel-card-footer button.is-primary,
 .ai-agent-panel .ai-agent-panel-card-footer button.is-primary:hover:not(:disabled) {
-	background-color: var(--ai-agent-panel-primary);
-	color: var(--ai-agent-panel-on-primary);
+	background-color: var(--ai-agent-panel-accent);
+	color: var(--ai-agent-panel-on-accent);
 }
 
 .ai-agent-panel .ai-agent-panel-card-footer button.is-primary:hover:not(:disabled) {
-	background-color: var(--ai-agent-panel-primary-hover);
+	background-color: var(--ai-agent-panel-accent-hover);
 }
 
 .ai-agent-panel .ai-agent-panel-card-footer button.is-ghost {
@@ -4073,13 +4059,13 @@
 }
 
 .ai-agent-panel .ai-agent-panel-report-link-button.is-primary {
-	background-color: var(--ai-agent-panel-primary);
+	background-color: var(--ai-agent-panel-accent);
 	box-shadow: none;
-	color: var(--ai-agent-panel-on-primary);
+	color: var(--ai-agent-panel-on-accent);
 }
 
 .ai-agent-panel .ai-agent-panel-report-link-button.is-primary:hover {
-	background-color: var(--ai-agent-panel-primary-hover);
+	background-color: var(--ai-agent-panel-accent-hover);
 }
 
 .ai-agent-panel-report-link-icon svg {
@@ -4136,7 +4122,6 @@
 
 .ai-agent-panel .ai-agent-panel-report-link:hover {
 	text-decoration: underline;
-	text-decoration-color: var(--ai-agent-panel-accent-line);
 	text-underline-offset: 2px;
 }
 
@@ -4941,13 +4926,13 @@
 	font-size: var(--ai-agent-panel-font-size-caption);
 }
 
-/* Keyboard focus on the card's own controls: the panel's 2 px focus ring, which their box-shadow rules leave alone. */
+/* Keyboard focus on the card's own controls: the panel's 2 px accent ring, which their box-shadow rules leave alone. */
 .ai-agent-panel .ai-agent-panel-report-row-action:focus-visible,
 .ai-agent-panel .ai-agent-panel-report-more:focus-visible,
 .ai-agent-panel .ai-agent-panel-report-command:focus-visible,
 .ai-agent-panel .ai-agent-panel-report-link-button:focus-visible,
 .ai-agent-panel .ai-agent-panel-report-link:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -5291,7 +5276,7 @@
 .ai-agent-panel .ai-agent-panel-step-row:focus-visible,
 .ai-agent-panel .ai-agent-panel-steps-head:focus-visible,
 .ai-agent-panel .ai-agent-panel-agent-head:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -5485,7 +5470,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-image-thumb:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 2px;
 }
 
@@ -5833,7 +5818,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-starter:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -5954,8 +5939,8 @@
 }
 
 .ai-agent-panel-composer:focus-within {
-	border-color: var(--ai-agent-panel-focus);
-	box-shadow: 0 0 0 1px var(--ai-agent-panel-focus), 0 0 0 4px var(--ai-agent-panel-accent-soft), var(--ai-agent-panel-shadow);
+	border-color: var(--ai-agent-panel-accent-line);
+	box-shadow: 0 0 0 3px var(--ai-agent-panel-accent-soft), var(--ai-agent-panel-shadow);
 }
 
 .ai-agent-panel-composer.is-drop-target {
@@ -6025,7 +6010,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-composer-chip-main:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -6085,7 +6070,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-composer-chip-remove:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -6119,7 +6104,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-composer-chips-more:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -6164,8 +6149,8 @@
 
 .ai-agent-panel-composer .ai-agent-panel-composer-send,
 .ai-agent-panel-composer .ai-agent-panel-composer-send:hover {
-	background-color: var(--ai-agent-panel-primary);
-	color: var(--ai-agent-panel-on-primary);
+	background-color: var(--ai-agent-panel-accent);
+	color: var(--ai-agent-panel-on-accent);
 }
 
 .ai-agent-panel-composer .ai-agent-panel-composer-send.is-dimmed {
@@ -6450,7 +6435,7 @@
 }
 
 .ai-agent-panel-status-line .ai-agent-panel-status-segment:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -6773,7 +6758,7 @@
 }
 
 .ai-agent-panel-popover:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -6904,7 +6889,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-radio:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -7058,7 +7043,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-text-button:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -7094,7 +7079,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-more-item:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -7140,7 +7125,7 @@
 }
 
 .ai-agent-panel .ai-agent-panel-changed-file:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -8069,13 +8054,13 @@
 .ai-agent-panel .ai-agent-panel-diff-tab:focus-visible,
 .ai-agent-panel .ai-agent-panel-card-footer button:focus-visible,
 .ai-agent-panel .ai-agent-panel-shell-footer button:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
 /* The gap button fills its row inside a clipped band: the ring sits inside it. */
 .ai-agent-panel .ai-agent-panel-diff-gap:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 
@@ -8440,7 +8425,7 @@
 }
 
 .ai-agent-panel-style-card:has(input:focus-visible) {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: 1px;
 }
 
@@ -8774,7 +8759,7 @@
 }
 
 .ai-agent-panel-settings-tab .ai-agent-panel-settings-nav .ai-agent-panel-settings-link:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent-line);
 	outline-offset: -4px;
 }
 
@@ -8809,7 +8794,7 @@
 }
 
 .ai-agent-panel-settings-search:focus-within {
-	box-shadow: var(--ai-agent-panel-shadow-ring) var(--ai-agent-panel-focus), var(--ai-agent-panel-shadow-halo) var(--ai-agent-panel-accent-soft);
+	box-shadow: var(--ai-agent-panel-shadow-ring) var(--ai-agent-panel-accent-line), var(--ai-agent-panel-shadow-halo) var(--ai-agent-panel-accent-soft);
 }
 
 .ai-agent-panel-settings-search-icon {
@@ -8894,7 +8879,7 @@
 
 .ai-agent-panel-settings-tab .ai-agent-panel-settings-search-clear:focus-visible,
 .ai-agent-panel-settings-tab .ai-agent-panel-settings-chip:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent-line);
 	outline-offset: 2px;
 }
 
@@ -9127,7 +9112,7 @@
 }
 
 .ai-agent-panel-settings-tab .setting-item-control :is(.ai-agent-panel-settings-button, .ai-agent-panel-settings-remove):focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent-line);
 	outline-offset: 2px;
 }
 
@@ -9264,7 +9249,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: var(--ai-agent-panel-space-3);
-	color: var(--ai-agent-panel-accent-text);
+	color: var(--ai-agent-panel-accent);
 	font-size: var(--ai-agent-panel-font-size-ui);
 	cursor: pointer;
 	list-style: none;
@@ -9763,7 +9748,7 @@
 }
 
 .ai-agent-panel-settings-tab .setting-item-control .ai-agent-panel-settings-reset:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent-line);
 	outline-offset: 1px;
 }
 
@@ -9794,7 +9779,7 @@
 
 .ai-agent-panel-settings-tab .ai-agent-panel-settings-reset-section:focus-visible,
 .ai-agent-panel-settings-tab .ai-agent-panel-settings-reset-all:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent-line);
 	outline-offset: 2px;
 }
 
@@ -10053,7 +10038,7 @@
 }
 
 .modal.ai-agent-panel-image-viewer .ai-agent-panel-image-viewer-image:focus-visible {
-	outline: 2px solid var(--ai-agent-panel-focus);
+	outline: 2px solid var(--ai-agent-panel-accent);
 	outline-offset: -2px;
 }
 

@@ -60,9 +60,9 @@ const PALETTE_TOKENS = [
 	"added-word", "amber", "bg", "bg-recessed", "bg-translucent", "blend-mode", "cat-1", "cat-2", "cat-3",
 	"cat-4", "cat-5", "cat-6", "code-function", "code-important", "code-keyword", "code-operator",
 	"code-property", "code-string", "code-tag", "code-value", "cover", "embed-border", "error", "error-line",
-	"error-soft", "fill", "fill-hover", "focus", "highlight-blue", "highlight-green", "highlight-orange",
-	"highlight-purple", "highlight-red", "highlight-yellow", "host-accent", "input-shadow", "input-shadow-hover", "line",
-	"line-strong", "mono", "ok", "ok-soft", "on-accent", "on-primary", "primary", "primary-hover", "prompt-accent-fill", "prompt-accent-ink",
+	"error-soft", "fill", "fill-hover", "highlight-blue", "highlight-green", "highlight-orange",
+	"highlight-purple", "highlight-red", "highlight-yellow", "input-shadow", "input-shadow-hover", "line",
+	"line-strong", "mono", "ok", "ok-soft", "on-accent", "prompt-accent-fill", "prompt-accent-ink",
 	"prompt-accent-line", "prompt-clear-fill", "prompt-clear-ink", "prompt-clear-line", "prompt-lavender-fill",
 	"prompt-lavender-ink", "prompt-lavender-line", "prompt-mist-fill", "prompt-mist-ink", "prompt-mist-line",
 	"prompt-rose-fill", "prompt-rose-ink", "prompt-rose-line", "prompt-sage-fill", "prompt-sage-ink",
@@ -104,13 +104,15 @@ const PROMPT_SELECTION = [...PROMPT_COLOR_NAMES.filter((color) => color !== "mis
 }));
 /**
  * ADR-017 Validation, value types: the palette tokens whose value is exactly one `var()` alias, never a color of its
- * own.
+ * own; the dark accent ink is the only one that differs by palette.
  */
 const ALIASES = {
 	"user-bg": `var(${PREFIX}prompt-mist-fill)`,
 	"user-line": `var(${PREFIX}prompt-mist-line)`,
 	"user-ink": `var(${PREFIX}prompt-mist-ink)`,
+	"prompt-accent-line": `var(${PREFIX}accent-line)`,
 };
+const DARK_ALIASES = { "prompt-accent-ink": `var(${PREFIX}accent-text)` };
 /** Palette tokens whose value is a shadow list, a border or a blend mode; every other one is a color. */
 const SHADOW_TOKENS = ["input-shadow", "input-shadow-hover", "shadow", "shadow-small", "stuck", "swatch-shadow"];
 const BORDER_TOKENS = ["embed-border"];
@@ -122,11 +124,8 @@ const BLEND_MODES = new Set(
 		"exclusion hue saturation color luminosity plus-darker plus-lighter"
 	).split(" ")
 );
-/**
- * Obsidian's accent (ADR-017 Accent): read only as the whole value of `host-accent`, in the palette blocks, for the
- * Accent prompt color; `--text-on-accent` is read nowhere.
- */
-const ACCENT_SOURCES = { "--interactive-accent": `${PREFIX}host-accent` };
+/** The accent's sources (ADR-017 Accent): each read only as the whole value of its token, in the palette blocks. */
+const ACCENT_SOURCES = { "--interactive-accent": `${PREFIX}accent`, "--text-on-accent": `${PREFIX}on-accent` };
 /** The re-declaration contract: `names` re-declared on each palette, `excluded` never declared. */
 const CONTRACT = JSON.parse(readFileSync(path.join(ROOT, "tests", "fixtures", "redeclared.json"), "utf8"));
 /** ADR-017's theme-switch fence, the one rule that may use !important. */
@@ -310,7 +309,7 @@ function isShadowList(value) {
 
 /** Why a palette token's value is not of its type (ADR-017 Validation, value types); null when it is. */
 function valueTypeBreach(token, value, mode) {
-	const alias = ALIASES[token];
+	const alias = ALIASES[token] ?? (mode === "dark" ? DARK_ALIASES[token] : undefined);
 	if (alias !== undefined) return value === alias ? null : `is ${value}, not ${alias}`;
 	const source = Object.entries(ACCENT_SOURCES).find(([, name]) => name === PREFIX + token)?.[0];
 	if (source) return value === `var(${source})` ? null : `is ${value}, not var(${source})`;
@@ -620,11 +619,10 @@ test("ADR-017: selector containment anchors the first compound and admits .works
 
 test("ADR-017: the palette check finds each kind of breach, each seeded alone", () => {
 	const contract = { names: ["--background-primary", "--text-normal", "--text-accent"], excluded: [{ name: "--callout-info", reason: "x" }] };
-	const tokens = ["accent", "accent-text", "bg", "blend-mode", "embed-border", "host-accent", "on-accent", "shadow", "text"];
+	const tokens = ["accent", "accent-text", "bg", "blend-mode", "embed-border", "on-accent", "shadow", "text"];
 	const palette = (mode) => `.ai-agent-panel-scope.is-${mode} {
-	--ai-agent-panel-accent: #52dfbf;
-	--ai-agent-panel-host-accent: var(--interactive-accent);
-	--ai-agent-panel-on-accent: #241932;
+	--ai-agent-panel-accent: var(--interactive-accent);
+	--ai-agent-panel-on-accent: var(--text-on-accent);
 	--ai-agent-panel-accent-text: color-mix(in srgb, var(--ai-agent-panel-accent), white 40%);
 	--ai-agent-panel-bg: #141417;
 	--ai-agent-panel-blend-mode: lighten;
@@ -674,17 +672,9 @@ ${palette("dark")}
 		]],
 		["the wrong color-scheme", (css) => css.replace("color-scheme: dark", "color-scheme: light"), [`${dark}: color-scheme light, not dark`]],
 		["a literal re-declaration", inDark("--text-accent", "hsl(258, 88%, 66%)"), [`${dark}: --text-accent is hsl(258, 88%, 66%), not var(--ai-agent-panel-…)`]],
-		["an accent variant at the source", inDark("--ai-agent-panel-host-accent", "color-mix(in srgb, var(--interactive-accent), white 8%)"), [
-			`${dark}: --ai-agent-panel-host-accent is color-mix(in srgb, var(--interactive-accent), white 8%), not var(--interactive-accent)`,
-			`${dark}: reads --interactive-accent in --ai-agent-panel-host-accent`,
-		]],
-		["the host accent read into the brand accent", inDark("--ai-agent-panel-accent", "var(--interactive-accent)"), [
-			`${dark}: --ai-agent-panel-accent is neither a color literal nor a color-mix() of tokens: var(--interactive-accent)`,
+		["an accent variant at the source", inDark("--ai-agent-panel-accent", "color-mix(in srgb, var(--interactive-accent), white 8%)"), [
+			`${dark}: --ai-agent-panel-accent is color-mix(in srgb, var(--interactive-accent), white 8%), not var(--interactive-accent)`,
 			`${dark}: reads --interactive-accent in --ai-agent-panel-accent`,
-		]],
-		["Obsidian's text-on-accent read", inDark("--ai-agent-panel-on-accent", "var(--text-on-accent)"), [
-			`${dark}: --ai-agent-panel-on-accent is neither a color literal nor a color-mix() of tokens: var(--text-on-accent)`,
-			`${dark}: reads --text-on-accent in --ai-agent-panel-on-accent`,
 		]],
 		["a shadow through var()", inDark("--ai-agent-panel-shadow", "var(--shadow-s)"), [`${dark}: --ai-agent-panel-shadow is no shadow list of literals: var(--shadow-s)`]],
 		["a shadow that is a bare color", inDark("--ai-agent-panel-shadow", "red"), [`${dark}: --ai-agent-panel-shadow is no shadow list of literals: red`]],
@@ -737,13 +727,12 @@ test("ADR-017: the prompt color checks find each kind of breach, each seeded alo
 	const contract = { names: ["--text-normal"], excluded: [] };
 	const parts = ["fill", "line", "ink"];
 	const tokens = [
-		"accent", "accent-line", "accent-text", "bg", "host-accent", "text", "text-muted", ...USER_TOKENS,
+		"accent", "accent-line", "accent-text", "bg", "text", "text-muted", ...USER_TOKENS,
 		...PROMPT_COLOR_NAMES.flatMap((color) => parts.map((part) => `prompt-${color}-${part}`)),
 	];
 	const palette = (mode) => {
 		const lines = [
-			`--ai-agent-panel-accent: #52dfbf;`,
-			`--ai-agent-panel-host-accent: var(--interactive-accent);`,
+			`--ai-agent-panel-accent: var(--interactive-accent);`,
 			`--ai-agent-panel-accent-line: rgba(138, 92, 245, 0.4);`,
 			`--ai-agent-panel-accent-text: color-mix(in srgb, var(--ai-agent-panel-accent), white 40%);`,
 			`--ai-agent-panel-bg: #141417;`,
@@ -754,14 +743,14 @@ test("ADR-017: the prompt color checks find each kind of breach, each seeded alo
 		for (const color of PROMPT_COLOR_NAMES)
 			lines.push(
 				color === "accent"
-					? `--ai-agent-panel-prompt-accent-fill: color-mix(in srgb, var(--ai-agent-panel-host-accent) 16%, var(--ai-agent-panel-bg));`
+					? `--ai-agent-panel-prompt-accent-fill: color-mix(in srgb, var(--ai-agent-panel-accent) 16%, var(--ai-agent-panel-bg));`
 					: `--ai-agent-panel-prompt-${color}-fill: #1d2330;`,
-				color === "accent"
-					? `--ai-agent-panel-prompt-accent-line: color-mix(in srgb, var(--ai-agent-panel-host-accent) 50%, transparent);`
-					: `--ai-agent-panel-prompt-${color}-line: rgba(128, 164, 228, 0.36);`,
+				color === "accent" ? `--ai-agent-panel-prompt-accent-line: var(--ai-agent-panel-accent-line);` : `--ai-agent-panel-prompt-${color}-line: rgba(128, 164, 228, 0.36);`,
 				color !== "accent"
 					? `--ai-agent-panel-prompt-${color}-ink: #80a4e4;`
-					: `--ai-agent-panel-prompt-accent-ink: color-mix(in srgb, var(--ai-agent-panel-host-accent), ${mode === "dark" ? "white 40%" : "black 11%"});`
+					: mode === "dark"
+						? `--ai-agent-panel-prompt-accent-ink: var(--ai-agent-panel-accent-text);`
+						: `--ai-agent-panel-prompt-accent-ink: color-mix(in srgb, var(--ai-agent-panel-accent), black 11%);`
 			);
 		return `.ai-agent-panel-scope.is-${mode} {\n\t${lines.join("\n\t")}\n\t--text-normal: var(--ai-agent-panel-text);\n\tcolor-scheme: ${mode};\n}`;
 	};
@@ -835,11 +824,14 @@ test("ADR-017: the prompt color checks find each kind of breach, each seeded alo
 		["a var() that is no alias", clean.replace("--ai-agent-panel-prompt-sand-ink: #80a4e4;", "--ai-agent-panel-prompt-sand-ink: var(--ai-agent-panel-text);"), [
 			".ai-agent-panel-scope.is-light: --ai-agent-panel-prompt-sand-ink is neither a color literal nor a color-mix() of tokens: var(--ai-agent-panel-text)",
 		]],
-		["the dark accent ink as an alias of the brand accent text", clean.replace(/(is-dark \{[\s\S]*?--ai-agent-panel-prompt-accent-ink: )color-mix\(in srgb, var\(--ai-agent-panel-host-accent\), white 40%\)/, "$1var(--ai-agent-panel-accent-text)"), [
-			".ai-agent-panel-scope.is-dark: --ai-agent-panel-prompt-accent-ink is neither a color literal nor a color-mix() of tokens: var(--ai-agent-panel-accent-text)",
+		["the dark accent ink as a literal", clean.replace(/(is-dark \{[\s\S]*?--ai-agent-panel-prompt-accent-ink: )var\(--ai-agent-panel-accent-text\)/, "$1#a896f0"), [
+			".ai-agent-panel-scope.is-dark: --ai-agent-panel-prompt-accent-ink is #a896f0, not var(--ai-agent-panel-accent-text)",
 		]],
-		["the light accent line as an alias of the brand accent line", clean.replace("--ai-agent-panel-prompt-accent-line: color-mix(in srgb, var(--ai-agent-panel-host-accent) 50%, transparent);", "--ai-agent-panel-prompt-accent-line: var(--ai-agent-panel-accent-line);"), [
-			".ai-agent-panel-scope.is-light: --ai-agent-panel-prompt-accent-line is neither a color literal nor a color-mix() of tokens: var(--ai-agent-panel-accent-line)",
+		["the light accent ink as the dark alias", clean.replace(/(--ai-agent-panel-prompt-accent-ink: )color-mix\(in srgb, var\(--ai-agent-panel-accent\), black 11%\)/, "$1var(--ai-agent-panel-accent-text)"), [
+			".ai-agent-panel-scope.is-light: --ai-agent-panel-prompt-accent-ink is neither a color literal nor a color-mix() of tokens: var(--ai-agent-panel-accent-text)",
+		]],
+		["the accent line as a literal", clean.replace("--ai-agent-panel-prompt-accent-line: var(--ai-agent-panel-accent-line);", "--ai-agent-panel-prompt-accent-line: rgba(138, 92, 245, 0.4);"), [
+			".ai-agent-panel-scope.is-light: --ai-agent-panel-prompt-accent-line is rgba(138, 92, 245, 0.4), not var(--ai-agent-panel-accent-line)",
 		]],
 		["a cycle through a selection", clean.replace("--ai-agent-panel-prompt-sage-fill: #1d2330;", "--ai-agent-panel-prompt-sage-fill: color-mix(in srgb, var(--ai-agent-panel-user-bg), white 10%);"), [
 			`.ai-agent-panel-scope.is-light with ${sageSelector}: var() cycle --ai-agent-panel-user-bg -> --ai-agent-panel-prompt-sage-fill -> --ai-agent-panel-user-bg`,

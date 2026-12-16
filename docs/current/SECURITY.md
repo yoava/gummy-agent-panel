@@ -308,8 +308,8 @@ and every one of these except the clipboard depends on it.
   back through `src/local-store.ts`, which types them `unknown` rather than
   Obsidian's `any`, so the compiler makes every caller narrow a stored value
   before using it.
-- The only runtime npm dependencies are the two font packages
-  (`@fontsource-variable/rubik`, `geist-mono`): `.woff2` data in `main.js`, no
+- The only runtime npm dependencies are the two Geist font packages
+  (`@fontsource-variable/geist`, `geist-mono`): `.woff2` data in `main.js`, no
   code, no scripts; any other is admitted only through the dependency screen
   ([ADR-007](adr/ADR-007-runtime-dependencies.md)). CI audits the tree that ships
   (`npm audit --omit=dev`); the full tree, dev dependencies included, was also

@@ -54,12 +54,8 @@ The design:
 - Name "Gummy Agent Panel": the Gummy product suite's prefix on a neutral
   noun phrase. Id `ai-agent-panel`, the same string as the command, CSS and
   storage namespace; it does not follow the name, since the id is permanent.
-- The Gummy Agent Panel icon from the Gummy kit (`yoava/gummy-brand`
-  `kit/02-agent-panel/icon/`, commit `8a8c17e`): a filled speech bubble
-  with two text bars and a cursor. The ribbon and view use the single-color
-  `agent-panel-current.svg` in the text color around it, as Obsidian's own
-  icons are; the README header uses the product lockup. It evokes no
-  agent vendor's mark.
+- A vendor-neutral icon (a chat bubble with a terminal prompt in the theme's
+  accent colour).
 - Vendor names appear only as plain-text compatibility statements, each
   stating the project is unofficial.
 - The legacy device-local key `claude-code:local-settings` is the fallback on

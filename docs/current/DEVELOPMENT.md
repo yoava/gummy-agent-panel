@@ -19,7 +19,7 @@ make verify     # the full CI gate: build, docs checks, whitespace, lint, tests
 
 The build bundles `src/main.ts` into a single CommonJS `main.js`. Node
 builtins, `obsidian`, and `electron` stay external; the only runtime
-dependencies are the Rubik and Geist Mono font packages, whose latin `.woff2` files esbuild
+dependencies are the two Geist font packages, whose latin `.woff2` files esbuild
 inlines as `data:` URLs and whose license texts the build writes into the
 `main.js` header ([ADR-007](adr/ADR-007-runtime-dependencies.md) admits screened ones).
 

@@ -694,9 +694,9 @@ PRD-001.R14. `ImageViewerModal` (`confirm-modal`, `themeModal`), opened by `new 
 | Collapsed section | A toggle that shows the section; `/context`'s memory files, MCP tools per server, agents and skills |
 | Empty section | Its `empty` text |
 | `notes`, `links` | A footer band (recessed, a line above, 12 px muted): an icon (`terminal` on `/mcp`, `settings` on `/chrome` and `/sandbox`, none on the usage cards, `info` otherwise), one paragraph per note, then `https` links (`isWebLink`) in accent with an external-link icon; on `/usage` the link leads and the note ends the line, faint |
-| `links` with `button` | Buttons in the body: `primary` filled with `primary` (ink in light, paper in dark), `secondary` outlined (`/chrome`) |
+| `links` with `button` | Buttons in the body: `primary` filled with the accent, `secondary` outlined (`/chrome`) |
 | Row `actions` | Buttons, on live cards only; in a list at the row's end, icon-only ones named by their tooltip ("Disable github"); in a table in the last column, which wraps them under one another |
-| Keyboard focus | Row buttons, "Show all N", `/help` rows, link buttons and footer links take the panel's 2 px focus outline (`:focus-visible`) |
+| Keyboard focus | Row buttons, "Show all N", `/help` rows, link buttons and footer links take the panel's 2 px accent outline (`:focus-visible`) |
 
 | Card state | Shown |
 | --- | --- |
@@ -736,7 +736,7 @@ The token block holds no color:
 | `--ai-agent-panel-z-below`, `-z-sticky`, `-z-pin`, `-z-rail`, `-z-float` | `-1`, `1`, `2`, `3`, `4` | Every z-index: the stacking order in [Layout model](#layout-model) |
 | `--ai-agent-panel-no-tooltip` | `false`; `true` on a scope with `mod-no-tooltips` | Whether Obsidian shows text tooltips: `--no-tooltip` on every scope, and the reset in every rule that makes a control icon-only, read it ([Popovers, hover cards and tooltips](#popovers-hover-cards-and-tooltips)) |
 | `--ai-agent-panel-section-gap` | `var(--ai-agent-panel-space-12)` | Gap between a section's messages, and the pin's offsets |
-| `--ai-agent-panel-font-ui`, `-font-mono` | `"AI Agent Panel Rubik", var(--font-interface)`, `"AI Agent Panel Geist Mono", var(--font-monospace)` | Every font-family; the faces are registered per document by `fonts` (`FontFace`, from `main.js`), so text falls back to Obsidian's fonts where a document has none |
+| `--ai-agent-panel-font-ui`, `-font-mono` | `"AI Agent Panel Geist", var(--font-interface)`, `"AI Agent Panel Geist Mono", var(--font-monospace)` | Every font-family; the faces are registered per document by `fonts` (`FontFace`, from `main.js`), so text falls back to Obsidian's fonts where a document has none |
 | `--ai-agent-panel-font-size-label`, `-caption`, `-meta`, `-ui`, `-control`, `-title`, `-body`, `-prompt`, `-stat`, `-heading`, `-hero`, `-figure`, `-display` | `10.5px`, `11px`, `11.5px`, `12px`, `12.5px`, `13px`, `13.5px`, `14px`, `15px`, `18px`, `20px`, `22px`, `24px` | Section labels and badges; durations, stats and hints; secondary lines; chips, segments and buttons; tabs, rows and popovers; titles and starters; the panel and composer text, report titles; a numbered prompt; a `/cost` tile's figure; the settings tab's section headings; the empty state's heading; the context popover's figure; a report's large figure |
 | `--ai-agent-panel-font-size-reply` | `calc(var(--font-text-size) * 0.875)` | Rendered replies and report cards, following Obsidian's *Font size* |
 | `--ai-agent-panel-line-height`, `-line-height-reply`, `-line-height-prompt` | `1.5`, `1.62`, `1.55` | The panel and composer; rendered replies; prompts and the empty state's line |
@@ -754,41 +754,36 @@ The token block holds no color:
 
 It also sets `color` and `caret-color` to `--ai-agent-panel-text`.
 
-Each palette declares the same tokens (`PALETTE_TOKENS` in `tests/styles.test.mjs`) and `color-scheme`. Surfaces, lines, text and the accent are the Gummy kit's (ADR-017 Brand colors: `yoava/gummy-brand` `kit/06-system/colors.json`, commit `8a8c17e`) and neutrals mixed from its paper and ink, written as literals. The other values come from the mock (`docs/work/research/redesign-canvas/generator/common.css`: `.app` dark, `.app.t-light` light; "mock" below). Five light text tokens (`ok`, `error`, `warning`, `added`, `removed`) are the mock's value darkened in lightness, hue kept, to the least 4.5:1 on their backgrounds; their soft fills keep the mock's. Where the mock has none, the value is Obsidian 1.14.4's default theme ("Obsidian" below). Obsidian's `--interactive-accent` is read only here, by `host-accent`, for the Accent prompt color; `--text-on-accent` is not read. The categories are the boards' (`project/Commands.dc.html` `--c0` to `--c4`, in SPEC's order blue, purple, cyan, orange, green); the sixth, pink, is `project/ContextCache.dc.html`'s `#d68be0` in dark and, in light, that color moved by the mean HSL lightness shift of the five Commands pairs (-19.4 points, hue and saturation kept), `#ba3dcb`. `stuck` is the boards' `--stuck`. The prompt colors are the settings boards' `PALETTE` (`docs/work/research/redesign-canvas/settings/build/build.py`, "settings boards" below); four light inks are darkened the same way to the least 4.5:1 on their fill.
+Each palette declares the same tokens (`PALETTE_TOKENS` in `tests/styles.test.mjs`) and `color-scheme`. Values come from the mock (`docs/work/research/redesign-canvas/generator/common.css`: `.app` dark, `.app.t-light` light; "mock" below). Six light text tokens (`text-faint`, `ok`, `error`, `warning`, `added`, `removed`) and the dark `text-faint` are the mock's value darkened (light) or lightened (dark) in lightness, hue kept, to the least 4.5:1 on their backgrounds; their soft fills keep the mock's. Where the mock has none, the value is Obsidian 1.14.4's default theme ("Obsidian" below). The accent is Obsidian's: `--interactive-accent` and `--text-on-accent` are read only here, by `accent` and `on-accent`. The categories are the boards' (`project/Commands.dc.html` `--c0` to `--c4`, in SPEC's order blue, purple, cyan, orange, green); the sixth, pink, is `project/ContextCache.dc.html`'s `#d68be0` in dark and, in light, that color moved by the mean HSL lightness shift of the five Commands pairs (-19.4 points, hue and saturation kept), `#ba3dcb`. `stuck` is the boards' `--stuck`. The prompt colors are the settings boards' `PALETTE` (`docs/work/research/redesign-canvas/settings/build/build.py`, "settings boards" below); four light inks are darkened the same way to the least 4.5:1 on their fill.
 
 | Token | Light | Dark | Source | Use |
 | --- | --- | --- | --- | --- |
 | **Surfaces, lines and text** | | | | |
-| `--ai-agent-panel-bg` | `#fffaf3` | `#241932` | Gummy kit paper / ink | Panel; the active tab; the pinned prompt's backdrop |
-| `--ai-agent-panel-bg-recessed` | `#f6f1eb` | `#241932` | paper and ink mixed (4 % ink) / ink | Column, card and popover footers, diff body, shell output |
-| `--ai-agent-panel-surface` | `#fffdf9` | `#2f243c` | Gummy kit milk / paper and ink mixed (5 % paper) | Composer, cards, popovers, hover cards, the active column row |
-| `--ai-agent-panel-fill` | `#f2ece7` | `#382d43` | paper and ink mixed (6 % ink / 9 % paper) | Resting fills: tiles, segmented track, open trigger, count badge |
-| `--ai-agent-panel-fill-hover` | `#ede8e4` | `#3e3449` | paper and ink mixed (8 % ink / 12 % paper) | Hover |
-| `--ai-agent-panel-track` | `#e9e3e0` | `#43384d` | paper and ink mixed (10 % ink / 14 % paper) | Bar tracks, free space, toggle-off track |
-| `--ai-agent-panel-strip` | `#ede8e4` | `#3e3449` | paper and ink mixed (8 % ink / 12 % paper) | The tab strip and the header row |
-| `--ai-agent-panel-line` | `#dfd9d8` | `rgba(255, 250, 243, 0.12)` | Gummy kit rule / paper at 12 % | Hairlines, card borders, row separators |
-| `--ai-agent-panel-line-strong` | `rgba(36, 25, 50, 0.18)` | `rgba(255, 250, 243, 0.2)` | ink at 18 % / paper at 20 % | Composer and popover borders, offer chips, outline buttons, ring track, tab hover, dividers and the strip's bottom line |
+| `--ai-agent-panel-bg` | `#fbfbfa` | `#141417` | mock `--bg` | Panel; the active tab; the pinned prompt's backdrop |
+| `--ai-agent-panel-bg-recessed` | `#f4f4f2` | `#18181c` | mock `--bg-2` | Column, card and popover footers, diff body, shell output |
+| `--ai-agent-panel-surface` | `#ffffff` | `#1d1d22` | mock `--surface` | Composer, cards, popovers, hover cards, the active column row |
+| `--ai-agent-panel-fill` | `#f0f0ed` | `#26262c` | mock `--surface-2` | Resting fills: tiles, segmented track, open trigger, count badge |
+| `--ai-agent-panel-fill-hover` | `#f0f0ed` | `#26262c` | mock `--surface-2` | Hover |
+| `--ai-agent-panel-track` | `#e6e6e2` | `#2f2f36` | mock `--surface-3` | Bar tracks, free space, toggle-off track |
+| `--ai-agent-panel-strip` | `#ebebe7` | `#222227` | mock `--strip` | The tab strip and the header row |
+| `--ai-agent-panel-line` | `rgba(24, 24, 32, 0.08)` | `rgba(255, 255, 255, 0.07)` | mock `--line` | Hairlines, card borders, row separators |
+| `--ai-agent-panel-line-strong` | `rgba(24, 24, 32, 0.14)` | `rgba(255, 255, 255, 0.12)` | mock `--line-2` | Composer and popover borders, offer chips, outline buttons, ring track, tab hover, dividers and the strip's bottom line |
 | `--ai-agent-panel-cover` | `rgba(220, 220, 220, 0.4)` | `rgba(10, 10, 10, 0.4)` | Obsidian `--background-modifier-cover` | Obsidian's modal cover inside the scope |
 | `--ai-agent-panel-bg-translucent` | `color-mix(in srgb, var(--ai-agent-panel-bg) 80%, transparent)` | same | Obsidian `--embed-actions-background` (80 % of bg) | Obsidian's embed actions |
 | `--ai-agent-panel-mono` | `#000000` | `#ffffff` | Obsidian `--mono-100` | Obsidian's `--mono-100` |
-| `--ai-agent-panel-text` | `#241932` | `#fffaf3` | Gummy kit ink / paper | Text |
-| `--ai-agent-panel-text-muted` | `#594f64` | `#c8c2c3` | Gummy kit secondary / paper and ink mixed (25 % ink) | Secondary text |
-| `--ai-agent-panel-text-faint` | `#594f64` | `#b9b2b5` | Gummy kit secondary / paper and ink mixed (32 % ink) | Meta |
+| `--ai-agent-panel-text` | `#1b1b20` | `#ededf0` | mock `--text` | Text |
+| `--ai-agent-panel-text-muted` | `#53535d` | `#a6a6b0` | mock `--muted` | Secondary text |
+| `--ai-agent-panel-text-faint` | `#666670` | `#96969f` | mock `--faint` | Meta |
 | **Accent** | | | | |
-| `--ai-agent-panel-accent` | `#52dfbf` | same | Gummy kit Mint fill | Checked radios and chips, meters, the active tab, the embed border; never a decision |
-| `--ai-agent-panel-on-accent` | `#241932` | same | Gummy kit ink | Text and icons on the accent |
-| `--ai-agent-panel-accent-text` | `#241932` | `#52dfbf` | ink / Mint (Mint text fails on light surfaces) | Accent text and icons, links |
-| `--ai-agent-panel-accent-hover` | `#1db998` | `#daf8ee` | Gummy kit Mint shade / tint | Accent fill on hover |
-| `--ai-agent-panel-accent-soft` | `color-mix(in srgb, var(--ai-agent-panel-accent) 14%, transparent)` | same | ADR-017 Brand colors | Chips on, selected rows and segments, active step tile |
-| `--ai-agent-panel-accent-line` | `color-mix(in srgb, var(--ai-agent-panel-accent) 60%, transparent)` | `color-mix(in srgb, var(--ai-agent-panel-accent) 45%, transparent)` | ADR-017 Brand colors | Selected borders, the question form's border |
-| `--ai-agent-panel-selection` | `color-mix(in srgb, var(--ai-agent-panel-accent) 30%, transparent)` | `color-mix(in srgb, var(--ai-agent-panel-accent) 28%, transparent)` | ADR-017 Brand colors | Selected text |
-| `--ai-agent-panel-focus` | `#241932` | `#52dfbf` | ink / Mint (Mint is under 3:1 on light surfaces) | Focus rings, Obsidian's focus border |
-| `--ai-agent-panel-primary` | `#241932` | `#fffaf3` | ink / paper | Filled action buttons: Send, Allow, Submit answers, the report's primary link |
-| `--ai-agent-panel-on-primary` | `#fffaf3` | `#241932` | paper / ink | Text and icons on `primary` |
-| `--ai-agent-panel-primary-hover` | `#453b4f` | `#ded8d6` | 85 % ink with paper / 85 % paper with ink | `primary` on hover |
-| `--ai-agent-panel-host-accent` | `var(--interactive-accent)` | same | Obsidian `--interactive-accent` | The Accent prompt color only |
+| `--ai-agent-panel-accent` | `var(--interactive-accent)` | same | Obsidian `--interactive-accent` | Send, primary buttons, checked radios, focus rings |
+| `--ai-agent-panel-on-accent` | `var(--text-on-accent)` | same | Obsidian `--text-on-accent` | Text and icons on the accent |
+| `--ai-agent-panel-accent-text` | `color-mix(in srgb, var(--ai-agent-panel-accent), black 5%)` | `color-mix(in srgb, var(--ai-agent-panel-accent), white 40%)` | ADR-017 Accent | Accent text and icons, links |
+| `--ai-agent-panel-accent-hover` | `color-mix(in srgb, var(--ai-agent-panel-accent), black 8%)` | `color-mix(in srgb, var(--ai-agent-panel-accent), white 8%)` | ADR-017 Accent | Accent fill on hover |
+| `--ai-agent-panel-accent-soft` | `color-mix(in srgb, var(--ai-agent-panel-accent) 9%, transparent)` | `color-mix(in srgb, var(--ai-agent-panel-accent) 15%, transparent)` | mock `--accent-soft` alpha | Chips on, selected rows and segments, active step tile |
+| `--ai-agent-panel-accent-line` | `color-mix(in srgb, var(--ai-agent-panel-accent) 40%, transparent)` | `color-mix(in srgb, var(--ai-agent-panel-accent) 50%, transparent)` | mock `--accent-line` alpha | Selected borders, the question form's border |
+| `--ai-agent-panel-selection` | `color-mix(in srgb, var(--ai-agent-panel-accent) 20%, transparent)` | `color-mix(in srgb, var(--ai-agent-panel-accent) 33%, transparent)` | Obsidian `--text-selection` alpha | Selected text |
 | **Status and diff** | | | | |
-| `--ai-agent-panel-ok` | `#127745` | `#4fc58c` | mock `--green`, light darkened to 4.5:1 on its soft fill over paper | Status marks and text: done |
+| `--ai-agent-panel-ok` | `#147c49` | `#4fc58c` | mock `--green` | Status marks and text: done |
 | `--ai-agent-panel-error` | `#c83534` | `#f2706f` | mock `--red` | Status marks and text: failed |
 | `--ai-agent-panel-sponsor` | `#bf3989` | `#db61a2` | GitHub Sponsors' heart | The settings page's support hearts (DES-001) |
 | `--ai-agent-panel-warning` | `#a55808` | `#f5a04a` | mock `--orange` | Status marks and text: waiting, thresholds |
@@ -797,7 +792,7 @@ Each palette declares the same tokens (`PALETTE_TOKENS` in `tests/styles.test.mj
 | `--ai-agent-panel-warning-soft` | `rgba(168, 90, 8, 0.08)` | `rgba(245, 160, 74, 0.13)` | mock `--orange-soft` | Auto-approve segment fill, waiting halo, warning tint |
 | `--ai-agent-panel-error-line` | `rgba(204, 59, 58, 0.4)` | `rgba(242, 112, 111, 0.45)` | mock `--red-line` | Failed card border |
 | `--ai-agent-panel-warning-line` | `rgba(168, 90, 8, 0.4)` | `rgba(245, 160, 74, 0.45)` | mock `--orange-line` | Waiting card border |
-| `--ai-agent-panel-added` | `#127745` | `#4fc58c` | mock `--green`, light darkened to 4.5:1 on its soft fill over paper | `+x`, diff signs |
+| `--ai-agent-panel-added` | `#147c49` | `#4fc58c` | mock `--green` | `+x`, diff signs |
 | `--ai-agent-panel-removed` | `#c83534` | `#f2706f` | mock `--red` | `-y`, diff signs |
 | `--ai-agent-panel-added-soft` | `rgba(22, 134, 79, 0.09)` | `rgba(79, 197, 140, 0.13)` | mock `--green-soft` | Diff line fills |
 | `--ai-agent-panel-removed-soft` | `rgba(204, 59, 58, 0.08)` | `rgba(242, 112, 111, 0.13)` | mock `--red-soft` | Diff line fills |
@@ -818,9 +813,9 @@ Each palette declares the same tokens (`PALETTE_TOKENS` in `tests/styles.test.mj
 | `--ai-agent-panel-prompt-mist-fill`, `-line`, `-ink` | `#ecf2fb`, `#c3d3ee`, `#3c6cc0` | `#1d2330`, `rgba(128, 164, 228, 0.36)`, `#80a4e4` | settings boards | Mist; the aliases' base |
 | `--ai-agent-panel-prompt-lavender-fill`, `-line`, `-ink` | `#f2effc`, `#d3caf2`, `#6a52d6` | `#232030`, `rgba(168, 150, 240, 0.38)`, `#a896f0` | settings boards | Lavender |
 | `--ai-agent-panel-prompt-rose-fill`, `-line`, `-ink` | `#fbeef1`, `#ecc6d0`, `#bd4166` | `#2a1f24`, `rgba(232, 140, 166, 0.34)`, `#e88ca6` | settings boards; light ink darkened from `#c0476b` | Rose |
-| `--ai-agent-panel-prompt-accent-fill` | `color-mix(in srgb, var(--ai-agent-panel-host-accent) 8%, var(--ai-agent-panel-bg))` | `color-mix(in srgb, var(--ai-agent-panel-host-accent) 16%, var(--ai-agent-panel-bg))` | settings boards | Accent |
-| `--ai-agent-panel-prompt-accent-line` | `color-mix(in srgb, var(--ai-agent-panel-host-accent) 40%, transparent)` | `color-mix(in srgb, var(--ai-agent-panel-host-accent) 50%, transparent)` | settings boards; Obsidian's accent | Accent |
-| `--ai-agent-panel-prompt-accent-ink` | `color-mix(in srgb, var(--ai-agent-panel-host-accent), black 11%)` | `color-mix(in srgb, var(--ai-agent-panel-host-accent), white 40%)` | `accent` darkened to 4.5:1 on the light fill (`accent-text` reaches 4.08); dark `accent-text` | Accent |
+| `--ai-agent-panel-prompt-accent-fill` | `color-mix(in srgb, var(--ai-agent-panel-accent) 8%, var(--ai-agent-panel-bg))` | `color-mix(in srgb, var(--ai-agent-panel-accent) 16%, var(--ai-agent-panel-bg))` | settings boards | Accent |
+| `--ai-agent-panel-prompt-accent-line` | `var(--ai-agent-panel-accent-line)` | same | settings boards | Accent |
+| `--ai-agent-panel-prompt-accent-ink` | `color-mix(in srgb, var(--ai-agent-panel-accent), black 11%)` | `var(--ai-agent-panel-accent-text)` | `accent` darkened to 4.5:1 on the light fill (`accent-text` reaches 4.08); dark `accent-text` | Accent |
 | **Categories** | | | | |
 | `--ai-agent-panel-cat-1` | `#2f6fe0` | `#6ea8fe` | boards `--c0` (blue) | Categories: context legend, meters |
 | `--ai-agent-panel-cat-2` | `#7b4fd6` | `#b38cff` | boards `--c1` (purple) | Categories: context legend, meters |
@@ -860,7 +855,7 @@ Each palette also re-declares the 115 Obsidian variables in `tests/fixtures/rede
 | Group | Obsidian variable → token |
 | --- | --- |
 | Text | `--text-normal` → `text`; `--text-muted` → `text-muted`; `--text-faint` → `text-faint`; `--text-accent` → `accent-text`; `--text-error` → `error`; `--text-warning` → `warning`; `--text-selection` → `selection` |
-| Backgrounds and modifiers | `--background-primary` → `bg`; `--background-primary-alt`, `--background-modifier-form-field`, `--background-modifier-form-field-hover` → `surface`; `--background-secondary` → `bg-recessed`; `--background-modifier-hover` → `fill-hover`; `--background-modifier-active-hover` → `accent-soft`; `--background-modifier-border` → `line`; `--background-modifier-border-hover` → `line-strong`; `--background-modifier-border-focus` → `focus`; `--background-modifier-cover` → `cover`; `--background-modifier-error`, `--background-modifier-error-hover` → `error`; `--mono-100` → `mono` |
+| Backgrounds and modifiers | `--background-primary` → `bg`; `--background-primary-alt`, `--background-modifier-form-field`, `--background-modifier-form-field-hover` → `surface`; `--background-secondary` → `bg-recessed`; `--background-modifier-hover` → `fill-hover`; `--background-modifier-active-hover` → `accent-soft`; `--background-modifier-border` → `line`; `--background-modifier-border-hover` → `line-strong`; `--background-modifier-border-focus` → `accent`; `--background-modifier-cover` → `cover`; `--background-modifier-error`, `--background-modifier-error-hover` → `error`; `--mono-100` → `mono` |
 | Icons | `--icon-color`, `--icon-color-hover` → `text-muted`; `--icon-color-active` → `accent-text`; `--icon-color-focused` → `text` |
 | Code | `--code-background` → `bg-recessed`; `--code-border-color` → `line`; `--code-normal` → `text`; `--code-comment` → `text-faint`; `--code-punctuation` → `text-muted`; `--code-function` → `code-function`; `--code-important` → `code-important`; `--code-keyword` → `code-keyword`; `--code-operator` → `code-operator`; `--code-property` → `code-property`; `--code-string` → `code-string`; `--code-tag` → `code-tag`; `--code-value` → `code-value` |
 | Callout blend mode | `--callout-blend-mode` → `blend-mode` |
@@ -871,7 +866,7 @@ Each palette also re-declares the 115 Obsidian variables in `tests/fixtures/rede
 | Embeds | `--embed-border-start` → `embed-border`; `--embed-actions-background` → `bg-translucent` |
 | Interactive | `--interactive-normal`, `--hotkey-background` → `fill`; `--interactive-hover` → `track`; `--metadata-label-background-active` → `fill-hover`; `--swatch-shadow` → `swatch-shadow` |
 | Inputs | `--input-shadow` → `input-shadow`; `--input-shadow-hover` → `input-shadow-hover`; `--input-placeholder-color`, `--input-date-separator` → `text-faint`; `--search-icon-color`, `--search-clear-button-color` → `text-muted` |
-| Checkboxes | `--checkbox-color` → `accent`; `--checkbox-marker-color` → `on-accent`; `--checkbox-border-color` → `text-faint`; `--checkbox-border-color-hover` → `text-muted` |
+| Checkboxes | `--checkbox-color` → `accent`; `--checkbox-marker-color` → `bg`; `--checkbox-border-color` → `text-faint`; `--checkbox-border-color-hover` → `text-muted` |
 | Sliders | `--slider-fill-background` → `accent`; `--slider-track-background` → `track`; `--slider-thumb-border-color` → `line-strong` |
 | Pills | `--pill-color` → `text-muted`; `--pill-color-hover` → `text`; `--pill-color-remove` → `text-faint`; `--pill-color-remove-hover` → `accent-text`; `--pill-border-color` → `line`; `--pill-border-color-hover` → `line-strong` |
 | Dropdowns | `--dropdown-background` → `fill`; `--dropdown-background-hover` → `track` |
@@ -883,7 +878,7 @@ Each palette also re-declares the 115 Obsidian variables in `tests/fixtures/rede
 
 - `.ai-agent-panel-scope.is-dark .mermaid > svg` inverts Mermaid diagrams with Obsidian's dark-mode filter. `.is-light` sets `filter: none`.
 - Only "You" and the number box's outline take the prompt ink (`user-ink`); the prompt's text and the box's digits are `--ai-agent-panel-text`. Custom has no ink of its own: `user-ink` is `text-muted` (ADR-017).
-- `tests/palette.test.mjs` measures every pair the panel draws in both palettes: text, muted and faint on each surface, muted and faint on tracks and the strip, prompt text and the prompt ink on each named prompt color's fill, each status color on its soft fill, success on the panel, text on Mint and on the filled action buttons, the link color on each surface, text on the selection (4.5:1), and the focus ring on bg, bg-recessed, surface and fill (3:1: light, ink, 16.05, 14.84, 16.40, 14.23; dark, Mint, 10.05, 10.05, 8.81, 7.80). The same file fails any `:focus` rule whose indicator color is not `focus`, and any Send, Allow, Submit answers or report primary rule not drawn in `primary` or reading the accent. Every pair meets its minimum; none is exempt.
+- `tests/palette.test.mjs` measures every pair the panel draws in both palettes: text, muted and faint on each surface, muted and faint on tracks and the strip, prompt text and the prompt ink on each named prompt color's fill, each status color on its soft fill, success on the panel (4.5:1), and the focus ring on bg, bg-recessed, surface and fill (3:1, with Obsidian's default accent `#8a5cf5`: light 4.11, 3.87, 4.26, 3.73; dark 4.32, 4.16, 3.94, 3.53). Every pair meets its minimum; none is exempt.
 - Sizes are the boards' values through the token block; no rule reads Obsidian's `--font-ui-*`, `--size-*` or `--radius-*` (`tests/styles.test.mjs`). Font weights and layers are still Obsidian's.
 - Stop (the composer's and a background task's, `[data-icon="square"]`) draws the boards' filled rounded square: the icon's rect is 12 of 24 with radius 2, `fill: currentColor`, no stroke; its name is unchanged.
 - Motion (ADR-017 rules): pulse (busy dot, 1.4 s), ring (the live agent mark, 1.6 s), spin (loaders, 1 s), blink (streaming caret, 1 s), shimmer (report skeleton, 1.4 s).
@@ -918,7 +913,7 @@ Each palette also re-declares the 115 Obsidian variables in `tests/fixtures/rede
 
 - `ui/announcer` holds one visually hidden `aria-live="polite"` region per panel. It says "Claude is waiting for you" on a `card` event that starts a wait in the active tab, and "Claude finished" on a `turn` event closing a turn of the active tab at `result`; it clears the region before each message so a repeat is read.
 - The waiting state, MCP status and step status show as icon shape or text as well as color, and as text in their accessible labels.
-- Focus shows a 2px `--ai-agent-panel-focus` outline on `:focus-visible`: ink in light, Mint in dark (ADR-017 Brand colors), 3:1 or more on every surface. SPEC gives focus rings `--accent-line`, but translucent Mint reaches only about 1.4:1 on paper, below WCAG 1.4.11's 3:1, and solid Mint 1.60:1. Forced colors, reduced motion and direction: ADR-017.
+- Focus shows a 2px `--ai-agent-panel-accent` outline on `:focus-visible`. SPEC gives focus rings `--accent-line`, but at 40-50% alpha it reaches only 1.67:1 (light) and 1.96:1 (dark) on the panel, below WCAG 1.4.11's 3:1; the boards draw no focus state, so the solid accent is used. Forced colors, reduced motion and direction: ADR-017.
 
 ### Performance budget
 

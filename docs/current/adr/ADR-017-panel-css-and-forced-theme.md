@@ -1,43 +1,19 @@
 # ADR-017 — Panel CSS architecture and forced theme
 
-**Status:** accepted (2026-12-16)
+**Status:** accepted (2026-10-16)
 
 ## Context
 
 - Owner decisions (2026-10-12): inside the panel and the workflow view the
-  mock's look wins (Geist Mono, radii, shadows, spacing, animations of
+  mock's look wins (surfaces, Geist and Geist Mono, radii, shadows, spacing,
+  animations of
   [SPEC §2](../../work/research/redesign-canvas/SPEC.md) and
-  `generator/common.css`); the Theme setting is Auto, Light, Dark, also in
-  the panel's menu; Light and Dark show the panel's full palette whatever
-  Obsidian's mode or theme; boards show browser-style tabs; bundled
-  libraries are allowed through
+  `generator/common.css`); the accent follows Obsidian's; the Theme setting
+  is Auto, Light, Dark, also in the panel's menu; Light and Dark show the
+  mock's full palette whatever Obsidian's mode or theme; boards show
+  browser-style tabs; bundled libraries are allowed through
   [ADR-007](../../current/adr/ADR-007-runtime-dependencies.md)'s screen. PRD-001.R29: no panel
   frame over 100 ms.
-- Owner decision (2026-12-16): the Gummy suite brand (private repository
-  `yoava/gummy-brand`, kit "Peek", commit `8a8c17e`) gives the panel its
-  surfaces, text, lines, accent and interface font; Obsidian's own UI keeps
-  Obsidian's colors. The kit's rules (`README.md`, `kit/USAGE.md`): colors
-  from `kit/06-system/colors.json` (ink `#241932`, paper `#FFFAF3`, milk
-  `#FFFDF9`, secondary `#594F64`, rule `#DFD9D8`; the panel's flavor Mint:
-  fill `#52DFBF`, shade `#1DB998`, tint `#DAF8EE`); text colors only in the
-  pairs `contrast.csv` lists; product colors identify the tool and never
-  mean approve, deny, danger or done; Rubik (SIL OFL 1.1) for interface
-  text when a UI sets its own font. The kit defines no status, diff, code or
-  category colors and no mono font.
-- Gummy contrast (WCAG 2 relative luminance, computed from the hex values):
-  Mint text fails on light surfaces (on paper 1.60:1, shade on paper
-  2.39:1) and passes on ink (10.05:1). Neutrals derived by `color-mix(in
-  srgb)` of paper and ink, none in `contrast.csv`: light 4 % ink `#F6F1EB`
-  (ink 14.84:1, secondary 6.86:1), 6 % `#F2ECE7` (14.23, 6.57), 8 %
-  `#EDE8E4` (13.70, 6.33), 10 % `#E9E3E0` (13.12, 6.06); dark 5 % paper
-  `#2F243C` (paper 14.06:1, Mint 8.81:1), 9 % `#382D43` (12.45, 7.80), 12 %
-  `#3E3449` (11.28, 7.07), 14 % `#43384D` (10.58, 6.63); dark muted text
-  paper with 25 % ink `#C8C2C3` (on ink 9.49:1, on `#382D43` 7.36:1) and
-  32 % `#B9B2B5` (8.01, 6.22).
-- Permission and question cards fill their primary button (Allow, Submit
-  answers) with the accent (`styles.css` `.ai-agent-panel-card-footer
-  button.is-primary`, `src/ui/permission-card.ts:103`); Deny is the error
-  color. A green-leaning accent on Allow beside a red Deny reads as approve.
 - Today: `styles.css` (695 rules) reads Obsidian's variables everywhere (112
   `--font-ui-*`, 293 `--size-*`, 57 `--radius-*`); `src/theme-resolver.ts`
   (372 lines) re-resolves Obsidian's variables in a hidden same-origin
@@ -118,12 +94,9 @@
     container and title bar elements (`ZO(el)`).
 - Owner constraint on libraries: they pass ADR-007's screen and esbuild
   folds them into `main.js` or `styles.css`.
-- Fonts: `@fontsource-variable/rubik` 5.3.1 (published 2026-12-06) and
-  `@fontsource-variable/geist-mono` 5.3.0, OFL-1.1 with no Reserved Font
-  Name, no scripts or dependencies, latin variable woff2 35,348 and 23,128 B
-  (base64 47,132 and 30,840); the Geist file it replaces was 29,400 B. The
-  kit's own Rubik files are static TrueType, Regular and Bold, 136,624 and
-  140,396 B. Measured with Geist: `main.js` 690,829 B,
+- Fonts: `@fontsource-variable/geist` and `geist-mono` 5.3.0, OFL-1.1 with
+  no Reserved Font Name, no scripts or dependencies, latin variable woff2
+  29,400 and 23,128 B (base64 39,200 and 30,840); `main.js` is 690,829 B,
   `styles.css` 122,545 B. Obsidian's CSP (`style-src 'unsafe-inline' 'self'
   https://fonts.googleapis.com`, no `default-src` or `font-src`) loads
   `data:` fonts: two `@font-face` rules in a sheet reach `fonts.ready` in
@@ -198,10 +171,8 @@ Plugin palettes with a measured re-declaration, because:
   (non-color tokens: fonts, sizes, radii, shadow geometry, durations;
   `color: var(--ai-agent-panel-text)`, `caret-color`), then
   `.ai-agent-panel-scope.is-light` and `.ai-agent-panel-scope.is-dark`
-  (every color token as a literal: surfaces, lines, text and accent from
-  Brand colors below; status, diff, prompt colors, categories, code and
-  highlights from `generator/common.css` `.app.t-light` and `.app`;
-  `color-scheme`, the re-declarations). The
+  (every color token as a literal from `generator/common.css` `.app.t-light`
+  and `.app`, `color-scheme`, the accent tokens, the re-declarations). The
   two palette blocks declare the same exact token set. Tokens are internal,
   not a snippet interface.
 - Mode: `src/state/theme.ts` becomes `resolveMode(setting, hostDark)`:
@@ -231,13 +202,12 @@ Plugin palettes with a measured re-declaration, because:
   checkboxes, sliders, pills, dropdowns, modals, prompts and suggestions,
   settings items, shadows, scrollbars), each `var(--ai-agent-panel-<token>)`.
   The contract file also lists the exclusions with their reason (13 callout
-  colors: pre-1.13 value type; `--interactive-accent`: Obsidian's controls).
-  `--interactive-accent` and `--text-on-accent` are not re-declared:
-  Obsidian's own controls inside a root (`.mod-cta`, the enabled toggle,
-  the settings tab's controls) keep Obsidian's accent, as the kit keeps
-  Obsidian's UI in Obsidian's colors and an "on" state in a product color
-  would give it a meaning. `--text-accent` and the other accent-derived
-  names are re-declared from the plugin's accent variants.
+  colors: pre-1.13 value type; `--interactive-accent`: source). The sources `--interactive-accent` and
+  `--text-on-accent` are read into `--ai-agent-panel-accent` and
+  `--ai-agent-panel-on-accent` and never re-declared: re-declaring them
+  through tokens that read them would be a `var()` cycle and both invalid.
+  `--text-accent` and the other accent-derived names are re-declared from
+  the plugin's accent variants.
 - Also stated on the scope: `.ai-agent-panel-scope.is-dark .mermaid > svg`
   with Obsidian's inversion filter and `.is-light` with `filter: none`, so
   the diagram follows the panel's mode; `.dropdown` stays unused (ADR-016
@@ -284,80 +254,49 @@ Plugin palettes with a measured re-declaration, because:
   `::selection` defaults to the forced mode; `scrollbar-color` (121) is not
   used.
 
-### Brand colors
-
-Tokens from the Gummy kit (Context); derived neutrals are `color-mix(in
-srgb)` of paper and ink, written as literals.
-
-| Token | Light | Dark |
-| --- | --- | --- |
-| `bg` | paper `#FFFAF3` | ink `#241932` |
-| `surface` | milk `#FFFDF9` | 5 % paper `#2F243C` |
-| `bg-recessed` | 4 % ink `#F6F1EB` | ink `#241932` |
-| `fill`, `fill-hover` | 6 % ink `#F2ECE7`, 8 % `#EDE8E4` | 9 % paper `#382D43`, 12 % `#3E3449` |
-| `strip`, `track` | 8 % ink `#EDE8E4`, 10 % `#E9E3E0` | 12 % paper `#3E3449`, 14 % `#43384D` |
-| `line`, `line-strong` | rule `#DFD9D8`, ink at 18 % alpha | paper at 12 %, 20 % alpha |
-| `text` | ink | paper |
-| `text-muted`, `text-faint` | secondary `#594F64` (both) | `#C8C2C3`, `#B9B2B5` |
-| `accent` (Mint) | fill `#52DFBF` | fill `#52DFBF` |
-| `on-accent` | ink | ink |
-| `accent-text` | ink | Mint `#52DFBF` |
-| `accent-hover` | shade `#1DB998` | tint `#DAF8EE` |
-| `accent-soft`, `accent-line`, `selection` | Mint at 14 %, 60 %, 30 % alpha | Mint at 14 %, 45 %, 28 % alpha |
-| `primary`, `on-primary`, `primary-hover` | ink, paper, 85 % ink with paper | paper, ink, 85 % paper with ink |
-
-- Text pairs: every text and background pair of these tokens is in
-  `contrast.csv` or is a derived neutral measured at 4.5:1 or more
-  (Context). The derived pairs are not in the kit's table; adding them to
-  `contrast.csv` is the brand owner's call (open point in Consequences).
-  The functional colors keep the mock's values and their matrix check at
-  4.5:1 against the new surfaces, except light `ok` and `added`, darkened
-  from `#147c49` to `#127745`, hue kept, because their soft fills over
-  paper fell to 4.50:1; the kit's pair rule does not cover them.
-- Mint marks the tool, never a decision: the selection, the focus ring in
-  dark (ink in light, where Mint is under 3:1), the active tab, links
-  (Mint text in dark; ink text with a Mint underline in light), the meter
-  fill, the checked radio and chip marks and the embed border. Filled action buttons (Send, Allow, Submit
-  answers, the report's primary link) use the `primary` tokens: ink in
-  light, paper in dark. Deny keeps the error color.
-
 ### Accent
 
-- The accent is Mint, a literal in both palette blocks. Text on it is ink
-  (10.05:1); as text it appears only on dark surfaces.
-- The `Accent` prompt color (PRD-001.R33) stays Obsidian's accent, the
-  user's own choice for their prompts: both palette blocks read
-  `--interactive-accent` into `--ai-agent-panel-host-accent`, which only the
-  three `prompt-accent-*` tokens use, with the variants they had.
-- Rejected: Obsidian's `--interactive-accent` as before: themes set any
-  hue, so the panel would not carry the brand and no fixed pair could be
-  checked against `contrast.csv`; Mint on the primary buttons: Allow in
-  green beside a red Deny gives the product color an approve meaning the
-  kit forbids; Mint shade as light-mode text: 2.39:1.
+- Source `--interactive-accent`, read in both palette blocks into
+  `--ai-agent-panel-accent` (Obsidian's own fill, the name themes override
+  most often; inferred). Variants from the token: dark text `color-mix(in
+  srgb, var(--ai-agent-panel-accent), white 40%)`, light `… black 5%`; hover
+  `… white 8%` dark, `… black 8%` light; tints `color-mix(in srgb,
+  var(--ai-agent-panel-accent) α%, transparent)`. Contrast of text on and
+  beside the accent is verified in the matrix at 4.5:1 for the six mock
+  accents, not assumed from the fit.
+- Residual: in a forced mode opposite to the host's the fill carries
+  Obsidian's 7.5 % lightness offset of the other mode; `--color-accent`
+  would avoid it but misses themes that set only `--interactive-accent`.
+  Owner choice; one line.
+- Rejected: relative color syntax (`oklch(from …)`): partial and wrong
+  119–121, complete at 122, above the floor; `light-dark()` (123);
+  `--accent-h/s/l` channels (deprecated channel interface, no `css-change`).
 
 ### Typography
 
 | Choice | Chosen | Rejected, and why |
 | --- | --- | --- |
-| Loading | `FontFace` from `main.js`: esbuild `loader: { ".woff2": "dataurl" }`; `src/fonts.ts` imports the two latin files and keeps an enumerable `Map<Document, FontFace[]>`; `ensureFonts(doc)` is idempotent: when the document is unregistered it creates `new FontFace("AI Agent Panel Rubik", "url(<dataurl>)", { weight: "300 900", display: "swap", unicodeRange })` and the mono face (`weight: "100 900"`, each package's own axis), `doc.fonts.add()`s both before calling `load()` (rejection swallowed; a face is never re-added, so a load settling after cleanup resurrects nothing); `disposeFonts(doc)` is idempotent: `doc.fonts.delete(face)` for the document's faces and removal from the map. `ThemeScope.attach` is the per-root setup of the panel scope (mode class and fonts) and every panel root, settings row and plugin modal goes through it, so it calls `watchFonts(root)`: `ensureFonts(root.doc)` now and again from the root's `onWindowMigrated` callback (the `onOwnDocument` helper, `src/ui/dom.ts:318`, runs its listener on migration only, not on install), the returned detach stopping that following; `workspace.on("window-close", (win: WorkspaceWindow, window: Window) => disposeFonts(window.document))` drops closed pop-outs (the second argument is the `Window`, `obsidian.d.ts:8096`); plugin unload disposes every document still in the map. The registry logic lives in `src/state/fonts.ts` (no `obsidian` import, documents and a `FontFace` factory injected, in `pretest`); `src/fonts.ts` is the thin wiring. 4.1 ms per document measured; `main.js` grows 78 KB (11 %) | A generated `styles.css` (esbuild second entry `src/styles/index.css` with the same loader, `outfile: styles.css`): Obsidian would propagate and remove the sheet itself and no lifecycle code would exist, but `styles.css` becomes a build output: ADR-014 (hand-written sheet) and ADR-015 (attested artifact built from the committed file) are amended, the committed `styles.css` either turns generated with a staleness check in `make verify` (protected Makefile and scripts) or is gitignored so a dev vault needs a build, `release.yml` stays as it is only because `make verify` already runs the build before the attach step, and the styles test must target the sources; base64 `@font-face` hand-pasted into the hand-written sheet: not esbuild folding, the owner's constraint |
-| Package | `@fontsource-variable/rubik` 5.3.1 for interface text, `@fontsource-variable/geist-mono` 5.3.0 for code, latin subset, in `dependencies` (they ship) so audit, Dependabot and the tests see them | the kit's static `Rubik-Regular.ttf` and `Rubik-Bold.ttf` vendored: 7.8× the bytes, two weights only, and outside the dependency gates; `geist` (Vercel): 2.7× the bytes, ships Next.js loaders; Google Fonts at runtime: network, forbidden; Rubik for code: the kit names no mono font and Rubik is proportional |
-| Families | `"AI Agent Panel Rubik", var(--font-interface)` and `"AI Agent Panel Geist Mono", var(--font-monospace)` as `--ai-agent-panel-font-ui` and `-mono` in the token block | the registered names `Rubik`, `Geist Mono`: a theme or user font of the same name would collide |
+| Loading | `FontFace` from `main.js`: esbuild `loader: { ".woff2": "dataurl" }`; `src/fonts.ts` imports the two latin files and keeps an enumerable `Map<Document, FontFace[]>`; `ensureFonts(doc)` is idempotent: when the document is unregistered it creates `new FontFace("AI Agent Panel Geist", "url(<dataurl>)", { weight: "100 900", display: "swap", unicodeRange })` and the mono face, `doc.fonts.add()`s both before calling `load()` (rejection swallowed; a face is never re-added, so a load settling after cleanup resurrects nothing); `disposeFonts(doc)` is idempotent: `doc.fonts.delete(face)` for the document's faces and removal from the map. `ThemeScope.attach` is the per-root setup of the panel scope (mode class and fonts) and every panel root, settings row and plugin modal goes through it, so it calls `watchFonts(root)`: `ensureFonts(root.doc)` now and again from the root's `onWindowMigrated` callback (the `onOwnDocument` helper, `src/ui/dom.ts:318`, runs its listener on migration only, not on install), the returned detach stopping that following; `workspace.on("window-close", (win: WorkspaceWindow, window: Window) => disposeFonts(window.document))` drops closed pop-outs (the second argument is the `Window`, `obsidian.d.ts:8096`); plugin unload disposes every document still in the map. The registry logic lives in `src/state/fonts.ts` (no `obsidian` import, documents and a `FontFace` factory injected, in `pretest`); `src/fonts.ts` is the thin wiring. 4.1 ms per document measured; `main.js` grows 70 KB (10 %) | A generated `styles.css` (esbuild second entry `src/styles/index.css` with the same loader, `outfile: styles.css`): Obsidian would propagate and remove the sheet itself and no lifecycle code would exist, but `styles.css` becomes a build output: ADR-014 (hand-written sheet) and ADR-015 (attested artifact built from the committed file) are amended, the committed `styles.css` either turns generated with a staleness check in `make verify` (protected Makefile and scripts) or is gitignored so a dev vault needs a build, `release.yml` stays as it is only because `make verify` already runs the build before the attach step, and the styles test must target the sources; base64 `@font-face` hand-pasted into the hand-written sheet: not esbuild folding, the owner's constraint |
+| Package | `@fontsource-variable/geist`, `@fontsource-variable/geist-mono` 5.3.0, latin subset, in `dependencies` (they ship) so audit, Dependabot and the tests see them | `geist` (Vercel): 2.7× the bytes, ships Next.js loaders; Google Fonts at runtime: network, forbidden |
+| Families | `"AI Agent Panel Geist", var(--font-interface)` and `"AI Agent Panel Geist Mono", var(--font-monospace)` as `--ai-agent-panel-font-ui` and `-mono` in the token block | the registered names `Geist`, `Geist Mono`: a theme or user font of the same name would collide |
 | Sizes | Chrome: the mock's px scale as literals (SPEC §2.2); replies: `calc(var(--font-text-size) * 0.875)` so Obsidian's Font size setting still scales reading text | Obsidian's `--font-ui-*`: fixed 12/13/15 px on desktop, not the mock's scale |
 
-- The Rubik change swaps one package for another: the owner removes
-  `@fontsource-variable/geist` and installs `@fontsource-variable/rubik`
-  pinned exact (the lockfile is protected); `src/fonts.ts` imports the
-  Rubik file, `src/state/fonts.ts` names the family, and the notice, the
-  LEGAL.md entry and the README attribution follow. Why `FontFace` over the
-  generated sheet: it touches no protected path beyond the A11 test and
-  leaves ADR-014 and ADR-015 as they are, for about 50 lines of lifecycle
-  code testable with fake documents.
+- Until ADR-007's prerequisites land (DES-001 A11 rewrite and test, the
+  architecture test extended to bundled package inputs, license and notice
+  checks in `make verify` and the release workflow, Dependabot), the token
+  block reads the fallback stack alone and `src/fonts.ts` does not exist;
+  the palette, re-declaration and tab work land first. The fonts commit
+  adds the two packages (owner installs; the lockfile is protected), the
+  loader line in `esbuild.config.mjs`, `src/fonts.ts` and its tests, the
+  build-generated notice, the LEGAL.md entry and the README attribution.
+  Why `FontFace` over the generated sheet: it touches no protected path
+  beyond the A11 test and leaves ADR-014 and ADR-015 as they are, for about
+  50 lines of lifecycle code testable with fake documents.
 - Dependency screen (ADR-007), evidence gathered: license OFL-1.1 without a
-  Reserved Font Name; Rubik: Copyright 2015 The Rubik Project Authors
-  (`googlefonts/rubik`), Geist Mono: Google Inc. on behalf of the Geist
-  Project Authors (Vercel); repository `fontsource/font-files`, no
-  JavaScript, no scripts, no dependencies; Rubik 5.3.1 published
-  2026-12-06; the files ship unmodified. Owner runs: `npm view` for the publish date and the 7-day
+  Reserved Font Name, author Google Inc. on behalf of the Geist Project
+  Authors (Vercel), repository `fontsource/font-files`, no JavaScript, no
+  scripts, no dependencies, `metadata.json` 2026-05-13, the file ships
+  unmodified. Owner runs: `npm view` for the publish date and the 7-day
   rule, weekly downloads, `npm audit --omit=dev` and `npm audit signatures`.
   Risk analysis, impact × probability, inherent and residual (inferred):
 
@@ -367,7 +306,7 @@ srgb)` of paper and ink, written as literals.
 | Abandonment of the fontsource packages | 1 × 2 = 2 | 1 × 1 = 1 (the vendored bytes keep working; a replacement is a one-rule change) |
 | Vulnerability in bundled code | 1 × 1 = 1 | 1 × 1 = 1 (no code ships) |
 | License change upstream | 2 × 1 = 2 | 2 × 1 = 2 (OFL is irrevocable for the shipped version) |
-| Bundle size: 78 KB in `main.js` | 2 × 5 = 10 | 2 × 5 = 10 (accepted; latin subset only) |
+| Bundle size: 70 KB in `main.js` | 2 × 5 = 10 | 2 × 5 = 10 (accepted; latin subset only) |
 | Registry removal of the pinned tarball | 2 × 1 = 2 | 2 × 1 = 2 (the build fails until the font is vendored under ADR-007's legal row) |
 
 Highest 10 inherent and residual (size, accepted); chance of an impact-4+
@@ -380,8 +319,8 @@ event about 2 % per year inherent and residual.
   `--size-*`, `--font-ui-*` are no longer read. Honest cost: themes that
   rescale spacing or radii do not reach the panel; accepted by the owner's
   decision.
-- Obsidian variables still read: `--interactive-accent` (the `Accent`
-  prompt color), `--font-interface`, `--font-monospace`, `--font-text-size`, `--layer-*` for
+- Obsidian variables still read: `--interactive-accent`, `--text-on-accent`,
+  `--font-interface`, `--font-monospace`, `--font-text-size`, `--layer-*` for
   elements appended to `body`, `--status-bar-*` for clearance (DES-003),
   `--tab-*` and `--header-height` set on the board for Obsidian's tab
   markup.
@@ -563,14 +502,11 @@ theme inherent, 3 % residual.
   Values: the settings boards' `PALETTE` (`build/build.py`), except four
   light inks darkened, hue kept, to the least lightness that holds 4.5:1
   on their fill (sand `#9c6414`, sage `#377d4c`, sea `#257b75`, rose
-  `#bd4166`). Clear's fill is `rgba(0, 0, 0, 0)`. Accent follows
-  Obsidian's accent (`host-accent`, Accent section): its fill is
-  `color-mix(in srgb, var(--ai-agent-panel-host-accent) 16%, var(--ai-agent-panel-bg))`
-  (dark) or 8% (light), its line
-  `color-mix(in srgb, var(--ai-agent-panel-host-accent) 50%, transparent)`
-  (dark) or 40% (light), its ink
-  `color-mix(in srgb, var(--ai-agent-panel-host-accent), white 40%)` (dark)
-  or `color-mix(in srgb, var(--ai-agent-panel-host-accent), black 11%)` (light).
+  `#bd4166`). Clear's fill is `rgba(0, 0, 0, 0)`. Accent's fill is
+  `color-mix(in srgb, var(--ai-agent-panel-accent) 16%, var(--ai-agent-panel-bg))`
+  (dark) or 8% (light), its line `var(--ai-agent-panel-accent-line)`, its
+  ink `var(--ai-agent-panel-accent-text)` (dark) or
+  `color-mix(in srgb, var(--ai-agent-panel-accent), black 11%)` (light).
 - Three palette tokens carry the color in effect: `user-bg`, `user-line`
   and the new `user-ink`, declared in both palettes as aliases of Mist's
   (`var(--ai-agent-panel-prompt-mist-fill)` and so on). Every prompt rule
@@ -648,7 +584,7 @@ theme inherent, 3 % residual.
   - The Gummy Agent Panel shall draw its own chrome (the panel, the workflow
     view, their popovers, the board's tabs, the plugin's modals and the
     settings page, the page in Obsidian's mode whatever "Theme" is) in its
-    own light and dark palettes, in the Gummy brand's colors.
+    own light and dark palettes, with Obsidian's accent color.
   - The Gummy Agent Panel shall pass the palette in effect to the content and
     controls Obsidian renders inside the panel through the variables
     Obsidian's default theme reads, except callout colors, which keep
@@ -722,16 +658,18 @@ theme inherent, 3 % residual.
   palette block's non-`--ai-agent-panel-*` properties equal `names` exactly
   (`deepEqual` of sorted arrays), each valued `var(--ai-agent-panel-…)`
   that resolves (both directions: every contract name mapped, every
-  mapping in the contract); `--interactive-accent` appears only as the
-  `var()` read in the two `host-accent` tokens, `--text-on-accent` nowhere;
-  no `excluded` name is declared anywhere.
+  mapping in the contract); `--interactive-accent` and `--text-on-accent`
+  appear only as `var()` reads inside the two accent tokens; no `excluded`
+  name is declared anywhere.
 - Reference completeness and cycles: every `var(--ai-agent-panel-x)` read
   anywhere names a token declared in the token block or in both palettes;
   the `var()` graph over the three blocks is acyclic.
 - Value types: a palette color token is a color literal, a `color-mix()` of
-  tokens, the host accent read, or exactly one of these aliases: `user-bg`,
+  tokens, the accent reads, or exactly one of these aliases: `user-bg`,
   `user-line`, `user-ink` as `var(--ai-agent-panel-prompt-mist-fill)`,
-  `-line`, `-ink`. The token block holds no color.
+  `-line`, `-ink`; `prompt-accent-line` as
+  `var(--ai-agent-panel-accent-line)`; the dark `prompt-accent-ink` as
+  `var(--ai-agent-panel-accent-text)`. The token block holds no color.
 - Prompt color selection (`PROMPT_SELECTION` in the test): outside the
   palette blocks, palette tokens are declared only by rules whose selector
   is exactly `.ai-agent-panel-scope.mod-prompt-color-<color>,
@@ -745,7 +683,7 @@ theme inherent, 3 % residual.
 - Per selection: `tests/styles.test.mjs` checks both palettes for cycles
   with every selection rule applied; `tests/palette.test.mjs` checks the
   prompt contrast of the nine named colors, Custom excluded and Accent at
-  the six mock accents, and every brand text pair (Brand colors) at 4.5:1.
+  the assumed accent.
 - Color literals (hex, `rgb()`, `hsl()`, `oklch()`, named) only in the
   palette blocks; elsewhere `transparent`, `currentColor` and system colors
   inside forced-colors rules.
@@ -779,8 +717,8 @@ theme inherent, 3 % residual.
 - "DES-001 A11: package.json has no runtime dependencies" becomes "A11:
   runtime dependencies are the admitted ones": `deepEqual(Object.entries
   (pkg.dependencies ?? {}).sort(), ADMITTED)` with `ADMITTED` keyed by ADR
-  and holding exact versions (`017: @fontsource-variable/geist-mono 5.3.0,
-  rubik 5.3.1`).
+  and holding exact versions (`017: @fontsource-variable/geist 5.3.0,
+  geist-mono 5.3.0`), empty until the fonts commit.
 - The test's own esbuild invocation gains the `.woff2` `dataurl` loader and
   stops skipping package inputs (ADR-007's prerequisite); `fonts` joins
   layer 3 and the module walk skips `.d.ts` files (`src/woff2.d.ts` types the
@@ -833,8 +771,8 @@ Evidence and the upgrade gate:
   2. Render parity: it injects the contract's `names` at their host-light
      values under a dark host and compares the fixture against host light,
      with `--interactive-accent` set to the host-light value in both
-     snapshots (a normalisation: the design leaves Obsidian's controls on
-     the host accent); any difference outside
+     snapshots (a normalisation: the design keeps the accent host-sourced,
+     and the matrix verifies its offset separately); any difference outside
      the recorded residue (the callout subjects, the two `body`-keyed
      rules) fails.
   3. `npm test` proves `styles.css` re-declares exactly the contract.
@@ -849,10 +787,10 @@ Evidence and the upgrade gate:
   default theme and two community themes; the panel in the main area, a
   stacked group, both sidebars and a pop-out; a mode switch with a pop-out
   open (both windows repaint on the same event); window migration of an
-  open board; an Obsidian accent change reaching Obsidian's controls only; Font size change; each modal while forced; a
+  open board; accent change; Font size change; each modal while forced; a
   reply with callouts, code, tags, a table, mermaid, embeds, a checklist
-  and a scrolling code block, hovered and focused; contrast of every brand
-  text pair at 4.5:1 and of the focus ring at 3:1; Windows high contrast;
+  and a scrolling code block, hovered and focused; contrast of text on and
+  beside each of the six mock accents at 4.5:1; Windows high contrast;
   reduced motion; the fonts in both windows (`document.fonts` entries with
   status `loaded` and DevTools' rendered-fonts panel, not `fonts.check()`);
   no network request (DevTools); 300 to 1040 px wide; the R29 profile of a
@@ -865,18 +803,12 @@ Evidence and the upgrade gate:
 ### AGENTS.md §4 rule 5
 
 Styles read the plugin's `--ai-agent-panel-*` tokens. Obsidian variables
-read directly: `--interactive-accent` (the `Accent` prompt color only),
+read directly: the accent (`--interactive-accent`, `--text-on-accent`),
 `--layer-*`, `--status-bar-*`, `--font-interface`, `--font-monospace` and
 `--font-text-size` in the token block, and the `--tab-*` values the board
 sets. AGENTS.md §4 rule 5 and CONTRIBUTING.md point here.
 
 ### Documents that change with this ADR
-
-Gummy brand: DES-003 (brand tokens per palette, the `primary` tokens, the
-focus ring), DES-001 (fonts), `tests/styles.test.mjs` and
-`tests/palette.test.mjs` (token set and pairs), `tests/state-fonts.test.mjs`
-(family), README (lockup, font attribution), LEGAL.md (Rubik notice),
-ADR-012 (icon).
 
 Change 016 (prompt color): DES-003 (prompt tokens, selection), DES-001
 (settings tab as a scope root), `tests/styles.test.mjs` (`PALETTE_TOKENS`
@@ -897,23 +829,19 @@ dependency, the upgrade gate), the ADR README;
 
 ## Consequences
 
-- Easier: the panel carries the Gummy brand and the mock's geometry in
-  every mode; no resolver, no
+- Easier: the panel looks like the mock in every mode; no resolver, no
   default-theme restriction, no frame cost; forced modes under community
   themes for everything Obsidian draws from the re-declared names and
   everything the plugin draws itself.
 - Harder: Obsidian's theming no longer reaches the panel's chrome; the
   re-declared set is tied to an Obsidian version and re-verified by the
   fixture on each upgrade; callouts keep the host's hue until the floor
-  reaches 1.13; `main.js` carries 78 KB of fonts and the project its first
+  reaches 1.13; `main.js` carries 70 KB of fonts and the project its first
   runtime dependencies, under ADR-007's gates; the board's tabs carry one
   `!important` block against Obsidian's stacked-tab rules.
 - Locked in: literal palettes in `styles.css`; one mode class and one
   prompt color class set by the plugin on each root; Obsidian's tab markup inside the
   board with the neutralising overrides.
-- Harder: a theme's accent no longer reaches the panel's own chrome; a
-  kit change reaches the panel only when this ADR's literals are updated
-  from a newer `gummy-brand` commit.
 - Reversible: the accent source, the reply font scale, the callout
   exclusion and the sticky mechanism are one line each; the board's own
   tab classes are a CSS and markup change inside one component; moving
@@ -922,7 +850,5 @@ dependency, the upgrade gate), the ADR README;
 - Inferred until the matrix runs: the switch cost on the largest panel
   subtree, hover and focus parity, value types of the re-declared names on
   hosts before 1.13 other than callouts, how often community themes color
-  replies by their own rules.
-- Open (owner): the derived neutrals' text pairs are not in the kit's
-  `contrast.csv`; README screenshots show the old palette until retaken.
+  replies by their own rules, and contrast of the mock's accent variants.
 - Open: right-to-left message text (`dir="auto"`) needs a requirement.

@@ -14,11 +14,12 @@
 
 ## 1.0.0
 
-**The plugin is now Gummy Agent Panel, the panel is redrawn in Gummy's
-look, `/clear` keeps your conversation on screen, and Claude Code's status
-commands are answered without spending tokens.** Prompts and turns are easier
-to follow and to get back to, settings sit on one page, and a round of
-security hardening limits what a synced or edited file can make the panel do.
+**The plugin is now Gummy Agent Panel, the panel is redrawn, `/clear` keeps
+your conversation on screen, and Claude Code's status commands are answered
+without spending tokens.** The panel draws in its own light and dark
+palettes, prompts and turns are easier to follow and to get back to,
+settings sit on one page, and a round of security hardening limits what a
+synced or edited file can make the panel do.
 The release carries everything since 0.4.0, the last published version; a
 device that ran an unpublished 0.5.0 build updates the same way.
 
@@ -28,11 +29,6 @@ device that ran an unpublished 0.5.0 build updates the same way.
   changes in the plugin list, the panel title, Settings, the command palette
   and notices. The plugin id stays `ai-agent-panel`, so settings,
   conversations and hotkeys carry over with nothing to do.
-- **Gummy's look.** The panel draws in Gummy's paper and ink, with Mint
-  marking selection, links and the active tab, and a new speech-bubble icon.
-  Interface text is set in Rubik; code stays in Geist Mono. Send, Allow and
-  Submit answers are ink in light mode and paper in dark mode. Obsidian's own
-  controls keep your Obsidian accent, and so does the *Accent* prompt color.
 - **Plainer README and plugin description.** They say up front that the
   open note goes with each message by default, that reading never asks, and
   that Claude Code sends what it reads to Anthropic; Codex support is next.

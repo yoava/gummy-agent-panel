@@ -13,7 +13,7 @@ const nodeBuiltins = builtinModules.flatMap((name) =>
 // The bundled fonts' full license texts and copyright notices ship in main.js
 // (ADR-007 legal row). A "*/" inside a license text would close the comment.
 const bundledLicenses = [
-	["Rubik", "@fontsource-variable/rubik"],
+	["Geist", "@fontsource-variable/geist"],
 	["Geist Mono", "@fontsource-variable/geist-mono"],
 ]
 	.map(([name, pkg]) => {

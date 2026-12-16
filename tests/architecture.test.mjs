@@ -42,13 +42,13 @@ export function layerOf(id) {
 const BUILTINS = new Set(builtinModules.map((name) => name.replace(/^node:/, "")));
 /** ADR-007 admitted runtime dependencies, keyed by the ADR that admitted them, with exact versions. */
 const ADMITTED = {
-	"017": { "@fontsource-variable/geist-mono": "5.3.0", "@fontsource-variable/rubik": "5.3.1" },
+	"017": { "@fontsource-variable/geist": "5.3.0", "@fontsource-variable/geist-mono": "5.3.0" },
 };
 
 /** The only package files the bundle may inline: `.woff2` data imported by `fonts` (ADR-017 Typography). */
 const ADMITTED_FILES = [
+	"node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
 	"node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
-	"node_modules/@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2",
 ];
 
 const OBSIDIAN_PROVIDED = /^(obsidian|electron|@codemirror\/[\w-]+|@lezer\/[\w-]+)$/;

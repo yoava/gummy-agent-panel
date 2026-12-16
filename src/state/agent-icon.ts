@@ -7,15 +7,20 @@
 export const AGENT_ICON = "aiap-agent-mark";
 
 /**
- * The Gummy Agent Panel icon (ADR-012): a speech bubble with two text bars
- * and a cursor, cut out of one solid shape so the background shows through.
- * Path copied from the Gummy kit, `kit/02-agent-panel/icon/agent-panel-current.svg`
- * at `yoava/gummy-brand` commit 8a8c17e, drawn on a 16 grid and scaled to
- * Obsidian's 100x100 icon box; filled in the text color around it.
+ * A chat bubble holding a terminal prompt - the plugin in one glyph: a
+ * conversation with a command-line agent. Drawn for Obsidian's 100×100 icon
+ * box at lucide's stroke weight so it sits evenly beside the core ribbon
+ * icons. Outline only, in the text color around it, with no filled shape.
+ * Deliberately vendor-neutral: it must not evoke the mark of any agent this
+ * plugin talks to.
  */
 export const AGENT_ICON_SVG =
-	'<g transform="scale(6.25)" fill="currentColor" fill-rule="evenodd">' +
-	'<path d="M 5 1.75 L 11 1.75 C 13.7 1.75 15 3.22 15 5.8 L 15 9 C 15 11.69 13.51 13 11 13 L 7.04 13 L 4.35 14.82 C 3.85 15.17 3.44 14.89 3.44 14.4 L 3.44 12.68 C 1.86 12.05 1 10.8 1 8.94 L 1 5.8 C 1 3.22 2.32 1.75 5 1.75 Z M 3.9 5 L 7.1 5 C 7.59706 5 8 5.40294 8 5.9 L 8 5.9 C 8 6.39706 7.59706 6.8 7.1 6.8 L 3.9 6.8 C 3.40294 6.8 3 6.39706 3 5.9 L 3 5.9 C 3 5.40294 3.40294 5 3.9 5 ZM 3.9 8 L 5.8 8 C 6.29706 8 6.7 8.40294 6.7 8.9 L 6.7 8.9 C 6.7 9.39706 6.29706 9.8 5.8 9.8 L 3.9 9.8 C 3.40294 9.8 3 9.39706 3 8.9 L 3 8.9 C 3 8.40294 3.40294 8 3.9 8 ZM 11.25 4 L 11.25 4 C 11.94036 4 12.5 4.55964 12.5 5.25 L 12.5 9.75 C 12.5 10.44036 11.94036 11 11.25 11 L 11.25 11 C 10.55964 11 10 10.44036 10 9.75 L 10 5.25 C 10 4.55964 10.55964 4 11.25 4 Z"/>' +
+	'<g fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">' +
+	// Bubble, with a tail dropping from the lower left.
+	'<path d="M24 20 H76 A12 12 0 0 1 88 32 V58 A12 12 0 0 1 76 70 H46 L30 84 V70 H24 A12 12 0 0 1 12 58 V32 A12 12 0 0 1 24 20 Z"/>' +
+	// The prompt: a chevron and its cursor rule.
+	'<path d="M34 36 L45 45 L34 54"/>' +
+	'<path d="M52 54 H68"/>' +
 	"</g>";
 
 /** Id of the Compact button's icon (the mock's: two arrows folding toward the middle, no dashes). */

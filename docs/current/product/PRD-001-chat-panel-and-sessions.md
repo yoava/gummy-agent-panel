@@ -421,7 +421,7 @@ Obsidian desktop users (1.8.7+) on Windows (native, or with Claude Code in WSL),
   - WHEN the pointer rests on a rail tick, the Gummy Agent Panel shall show the prompt's number and first line.
   - WHEN the user clicks a rail tick, the Gummy Agent Panel shall scroll to its prompt.
 - **PRD-001.R34** — Theme.
-  - The Gummy Agent Panel shall draw its own chrome (the panel, the workflow view, their popovers, the board's tabs, the plugin's modals and the settings page, the page in Obsidian's mode whatever "Theme" is) in its own light and dark palettes, in the Gummy brand's colors.
+  - The Gummy Agent Panel shall draw its own chrome (the panel, the workflow view, their popovers, the board's tabs, the plugin's modals and the settings page, the page in Obsidian's mode whatever "Theme" is) in its own light and dark palettes, with Obsidian's accent color.
   - The Gummy Agent Panel shall pass the palette in effect to the content and controls Obsidian renders inside the panel through the variables Obsidian's default theme reads, except callout colors, which keep Obsidian's mode while the plugin supports Obsidian before 1.13.
   - WHERE "Theme" is "Auto", the Gummy Agent Panel shall use the palette of Obsidian's current mode and follow Obsidian's mode changes in every window.
   - WHERE "Theme" is "Light" or "Dark", the Gummy Agent Panel shall use that palette whatever Obsidian's mode or theme; what a community theme colors by its own rules, and Obsidian's menus, tooltips, notices, modal backdrop and settings window, keep Obsidian's mode.

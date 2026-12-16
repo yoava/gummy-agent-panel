@@ -35,14 +35,13 @@ test("ADR-017 Typography: a document gets two namespaced faces with data sources
 	const { registry, makeDoc, faces, calls } = setup();
 	const doc = makeDoc("main");
 	registry.ensure(doc);
-	assert.deepEqual(faces.map((face) => face.family), ["AI Agent Panel Rubik", "AI Agent Panel Geist Mono"]);
+	assert.deepEqual(faces.map((face) => face.family), ["AI Agent Panel Geist", "AI Agent Panel Geist Mono"]);
 	assert.deepEqual(faces.map((face) => face.family), [FAMILY_UI, FAMILY_MONO]);
 	assert.ok(faces.every((face) => face.source.startsWith("url(data:font/woff2")));
-	assert.deepEqual(faces.map((face) => face.descriptors.weight), ["300 900", "100 900"], "each package's own weight axis");
-	assert.ok(faces.every((face) => face.descriptors.display === "swap"));
+	assert.ok(faces.every((face) => face.descriptors.weight === "100 900" && face.descriptors.display === "swap"));
 	assert.ok(faces.every((face) => face.descriptors.unicodeRange.startsWith("U+0000-00FF")));
 	assert.equal(doc.fonts.set.size, 2);
-	assert.deepEqual(calls, ["load AI Agent Panel Rubik sees added", "load AI Agent Panel Geist Mono sees added"]);
+	assert.deepEqual(calls, ["load AI Agent Panel Geist sees added", "load AI Agent Panel Geist Mono sees added"]);
 });
 
 test("ADR-017 Typography: two roots sharing one document add once", () => {
@@ -133,7 +132,7 @@ test("ADR-017 Typography: src/fonts.ts imports only the two latin files, and the
 	const fonts = readFileSync(path.join(ROOT, "src", "fonts.ts"), "utf8");
 	const imports = [...fonts.matchAll(/^import .* from "(.+\.woff2)";$/gm)].map((m) => m[1]);
 	assert.deepEqual(imports, [
-		"@fontsource-variable/rubik/files/rubik-latin-wght-normal.woff2",
+		"@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
 		"@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
 	]);
 	const scope = readFileSync(path.join(ROOT, "src", "theme-scope.ts"), "utf8");

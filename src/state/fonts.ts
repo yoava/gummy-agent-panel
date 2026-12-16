@@ -1,5 +1,5 @@
 /** The family the panel's interface text is registered under; `styles.css` names it in `--ai-agent-panel-font-ui`. */
-export const FAMILY_UI = "AI Agent Panel Rubik";
+export const FAMILY_UI = "AI Agent Panel Geist";
 
 /** The monospace family, named in `--ai-agent-panel-font-mono`. */
 export const FAMILY_MONO = "AI Agent Panel Geist Mono";
@@ -46,10 +46,11 @@ export class FontRegistry<D extends FontHost<F>, F extends LoadableFace> {
 	/** Register the faces in `doc` unless they already are. A load settling later changes nothing. */
 	ensure(doc: D): void {
 		if (this.faces.has(doc)) return;
-		// Each face declares its package's own weight axis: Rubik 300 to 900, Geist Mono 100 to 900.
-		const face = (family: string, source: string, weight: string) =>
-			this.makeFace(doc, family, `url(${source})`, { weight, display: "swap", unicodeRange: LATIN_RANGE } satisfies FaceDescriptors);
-		const made = [face(FAMILY_UI, this.data.ui, "300 900"), face(FAMILY_MONO, this.data.mono, "100 900")];
+		const descriptors: FaceDescriptors = { weight: "100 900", display: "swap", unicodeRange: LATIN_RANGE };
+		const made = [
+			this.makeFace(doc, FAMILY_UI, `url(${this.data.ui})`, descriptors),
+			this.makeFace(doc, FAMILY_MONO, `url(${this.data.mono})`, descriptors),
+		];
 		this.faces.set(doc, made);
 		for (const face of made) {
 			doc.fonts.add(face);

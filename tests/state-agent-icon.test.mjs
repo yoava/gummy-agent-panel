@@ -8,13 +8,10 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createHash } from "node:crypto";
 import { AGENT_ICON, AGENT_ICON_SVG, COMPACT_ICON, COMPACT_ICON_SVG } from "./.build/state/agent-icon.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const STYLES = readFileSync(path.join(ROOT, "styles.css"), "utf8");
-/** SHA-256 of the path data of the Gummy kit's `kit/02-agent-panel/icon/agent-panel-current.svg` (`yoava/gummy-brand` 8a8c17e), ADR-012. */
-const KIT_PATH_SHA256 = "2654befb5ebb8385b763eff90812f5875412dc3f3fa42813cff5a946e1eb5f07";
 /** Every icon id the plugin registers with `addIcon`, by the constant that names it. */
 const REGISTERED = { AGENT_ICON, COMPACT_ICON };
 
@@ -52,11 +49,7 @@ export function selectsClass(css, id) {
 	return new RegExp(`\\.${escaped}(?![\\w-])`).test(selectors) || new RegExp(`\\[\\s*class[^\\]]*${escaped}`).test(selectors);
 }
 
-/**
- * What breaks "transparent, drawn in the text color" in an icon's inner SVG
- * markup: an outline (group fill none, stroke currentColor) or a solid glyph
- * whose cut-outs show the background (group fill currentColor, no stroke).
- */
+/** What breaks "transparent, drawn in the text color" in an icon's inner SVG markup. */
 export function iconProblems(markup) {
 	const problems = [];
 	const tags = [...markup.matchAll(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g)].filter((m) => !m[0].startsWith("</"));
@@ -70,18 +63,13 @@ export function iconProblems(markup) {
 	for (const [, name, attrs] of tags) {
 		if (/(?:^|\s)style\s*=/.test(attrs)) problems.push(`<${name}> has a style attribute`);
 		const fill = attr(attrs, "fill");
-		if (fill !== undefined && fill !== "none" && !(name === "g" && fill === "currentColor")) problems.push(`<${name}> fills with ${fill}`);
+		if (fill !== undefined && fill !== "none") problems.push(`<${name}> fills with ${fill}`);
 		const stroke = attr(attrs, "stroke");
 		if (stroke !== undefined && stroke !== "currentColor") problems.push(`<${name}> strokes with ${stroke}`);
 	}
 	const group = tags.find((m) => m[1] === "g");
-	const groupFill = attr(group?.[2] ?? "", "fill");
-	const groupStroke = attr(group?.[2] ?? "", "stroke");
-	const strokes = tags.some(([, , attrs]) => attr(attrs, "stroke") !== undefined);
-	const outline = groupFill === "none" && groupStroke === "currentColor";
-	const solid = groupFill === "currentColor" && attr(group?.[2] ?? "", "fill-rule") === "evenodd" && !strokes;
-	if (!outline && !solid)
-		problems.push("the group is neither an outline (fill none, stroke currentColor) nor a solid glyph (fill currentColor, fill-rule evenodd, no stroke)");
+	if (attr(group?.[2] ?? "", "fill") !== "none") problems.push("the group is not fill none");
+	if (attr(group?.[2] ?? "", "stroke") !== "currentColor") problems.push("the group does not stroke currentColor");
 	return problems;
 }
 
@@ -102,26 +90,18 @@ test("PRD-001.R34: selectsClass finds a class in a selector, a list, a nested ru
 	assert.equal(selectsClass("/* .icon-x */ .b { content: '.icon-x'; background: url(.icon-x); }", "icon-x"), false);
 });
 
-test("PRD-001.R34: the icons draw in currentColor only, as an outline or a solid glyph", () => {
+test("PRD-001.R34: the icon is outline only, fill none and stroke currentColor", () => {
 	assert.deepEqual(iconProblems(AGENT_ICON_SVG), []);
 	assert.deepEqual(iconProblems(COMPACT_ICON_SVG), []);
-	assert.match(COMPACT_ICON_SVG, /^<g [^>]*fill="none" stroke="currentColor"/, "the compact icon stays an outline");
-	const paths = [...AGENT_ICON_SVG.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
-	assert.equal(paths.length, 1, "the brand icon is one path");
-	assert.equal(createHash("sha256").update(paths[0]).digest("hex"), KIT_PATH_SHA256, "the brand icon is the kit's path, unchanged");
 });
 
-test("PRD-001.R34: iconProblems accepts a solid glyph and rejects a filled background, a hard-coded color and a style", () => {
+test("PRD-001.R34: iconProblems rejects a filled background, a hard-coded color and a style", () => {
 	const good = '<g fill="none" stroke="currentColor"><path d="M0 0"/></g>';
 	assert.deepEqual(iconProblems(good), []);
 	assert.ok(iconProblems('<rect width="100" height="100" fill="#fff"/>' + good).length > 0, "filled square");
 	assert.ok(iconProblems('<rect width="100" height="100"/>' + good).length > 0, "rect with the default fill");
 	assert.ok(iconProblems(good.replace("currentColor", "#000")).length > 0, "dark stroke");
-	assert.ok(iconProblems(good.replace('fill="none"', 'fill="currentColor"')).length > 0, "filled and stroked group");
-	assert.ok(iconProblems('<g fill="currentColor"><path d="M0 0"/></g>').length > 0, "solid glyph without evenodd, its cut-outs filled");
-	assert.deepEqual(iconProblems('<g fill="currentColor" fill-rule="evenodd"><path d="M0 0"/></g>'), [], "solid glyph");
-	assert.ok(iconProblems('<g fill="#000"><path d="M0 0"/></g>').length > 0, "solid glyph in a fixed color");
-	assert.ok(iconProblems('<g fill="currentColor"><path d="M0 0" fill="red"/></g>').length > 0, "solid glyph with a colored path");
+	assert.ok(iconProblems(good.replace('fill="none"', 'fill="currentColor"')).length > 0, "filled group");
 	assert.ok(iconProblems(good.replace("<path", '<path fill="red"')).length > 0, "filled path");
 	assert.ok(iconProblems(good.replace("<path", '<path style="fill:red"')).length > 0, "style attribute");
 	assert.ok(iconProblems('<g stroke="currentColor"><path d="M0 0"/></g>').length > 0, "group without fill none");

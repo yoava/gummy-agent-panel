@@ -17,8 +17,8 @@ const TEXT_MINIMUM = 4.5;
 const NON_TEXT_MINIMUM = 3;
 /**
  * Obsidian's default accent (1.14.4, measured: `--interactive-accent`
- * rgb(138, 92, 245)), standing in for the host's: the `Accent` prompt color
- * reads it from Obsidian, so its pairs hold for this accent.
+ * rgb(138, 92, 245)), standing in for the host's: the palettes read the
+ * accent from Obsidian, so pairs that derive from it hold for this accent.
  */
 const ASSUMED_ACCENT = "#8a5cf5";
 
@@ -39,86 +39,9 @@ const PAIRS = [
 	// Status and diff text on its own soft fill, and success text on the panel.
 	...["ok", "error", "warning", "added", "removed"].map((status) => [status, `${status}-soft`, TEXT_MINIMUM]),
 	["ok", "bg", TEXT_MINIMUM],
-	// The focus ring (non-text, WCAG 1.4.11) on every surface it can sit on.
-	...["bg", "bg-recessed", "surface", "fill"].map((bg) => ["focus", bg, NON_TEXT_MINIMUM]),
-	// ADR-017 Brand colors: text on Mint, on the filled action buttons, and the link color on every surface.
-	["on-accent", "accent", TEXT_MINIMUM],
-	["on-accent", "accent-hover", TEXT_MINIMUM],
-	["on-primary", "primary", TEXT_MINIMUM],
-	["on-primary", "primary-hover", TEXT_MINIMUM],
-	...["bg", "bg-recessed", "surface", "fill"].map((bg) => ["accent-text", bg, TEXT_MINIMUM]),
-	["text", "selection", TEXT_MINIMUM],
+	// The focus ring, the solid accent (non-text, WCAG 1.4.11), on every surface it can sit on.
+	...["bg", "bg-recessed", "surface", "fill"].map((bg) => ["accent", bg, NON_TEXT_MINIMUM]),
 ];
-
-/**
- * ADR-017 Brand colors: the Gummy kit's values (`yoava/gummy-brand`
- * `kit/06-system/colors.json`, commit 8a8c17e) and the neutrals derived from
- * them, per palette. Any other color token keeps the mock's value.
- */
-const BRAND = {
-	light: {
-		bg: "#fffaf3", surface: "#fffdf9", "bg-recessed": "#f6f1eb", fill: "#f2ece7", "fill-hover": "#ede8e4",
-		strip: "#ede8e4", track: "#e9e3e0", line: "#dfd9d8", text: "#241932", "text-muted": "#594f64",
-		"text-faint": "#594f64", accent: "#52dfbf", "on-accent": "#241932", "accent-text": "#241932",
-		"accent-hover": "#1db998", focus: "#241932", primary: "#241932", "on-primary": "#fffaf3", "primary-hover": "#453b4f",
-		"line-strong": "rgba(36, 25, 50, 0.18)",
-		"accent-soft": "color-mix(in srgb, var(--ai-agent-panel-accent) 14%, transparent)",
-		"accent-line": "color-mix(in srgb, var(--ai-agent-panel-accent) 60%, transparent)",
-		selection: "color-mix(in srgb, var(--ai-agent-panel-accent) 30%, transparent)",
-	},
-	dark: {
-		bg: "#241932", surface: "#2f243c", "bg-recessed": "#241932", fill: "#382d43", "fill-hover": "#3e3449",
-		strip: "#3e3449", track: "#43384d", text: "#fffaf3", "text-muted": "#c8c2c3", "text-faint": "#b9b2b5",
-		accent: "#52dfbf", "on-accent": "#241932", "accent-text": "#52dfbf", "accent-hover": "#daf8ee",
-		focus: "#52dfbf", primary: "#fffaf3", "on-primary": "#241932", "primary-hover": "#ded8d6",
-		line: "rgba(255, 250, 243, 0.12)", "line-strong": "rgba(255, 250, 243, 0.2)",
-		"accent-soft": "color-mix(in srgb, var(--ai-agent-panel-accent) 14%, transparent)",
-		"accent-line": "color-mix(in srgb, var(--ai-agent-panel-accent) 45%, transparent)",
-		selection: "color-mix(in srgb, var(--ai-agent-panel-accent) 28%, transparent)",
-	},
-};
-
-/** The filled action buttons ADR-017 Brand colors draws in `primary`, never in Mint: Allow and Submit answers, the report's primary link, Send. */
-const ACTION_BUTTONS = [
-	".ai-agent-panel .ai-agent-panel-card-footer button.is-primary",
-	".ai-agent-panel .ai-agent-panel-report-link-button.is-primary",
-	".ai-agent-panel-composer .ai-agent-panel-composer-send",
-];
-
-/** Declarations that draw a focus indicator. */
-const INDICATOR = /^(outline|outline-color|box-shadow|border|border-color|border-(?:block|inline)(?:-start|-end)?(?:-color)?)$/;
-
-/**
- * ADR-017 Brand colors: every `:focus` rule that colors an indicator reads the `focus` token, the only one held to 3:1 on every
- * surface; the translucent Mint (`accent-soft`, `accent-line`) is under 1.4:1 on paper. Returns the breaching declarations.
- */
-function focusBreaches(css) {
-	const colors = new Set([...paletteTokens(css, PALETTES.light).keys()].filter((name) => !name.startsWith("shadow")));
-	const breaches = [];
-	for (const rule of parseRules(css).filter((r) => r.selectors.some((sel) => sel.includes(":focus")))) {
-		for (const decl of rule.body.split(";")) {
-			const [prop, ...rest] = decl.split(":");
-			if (!INDICATOR.test(prop.trim())) continue;
-			const read = [...rest.join(":").matchAll(/var\(--ai-agent-panel-([\w-]+)\)/g)].map((m) => m[1]).filter((name) => colors.has(name));
-			if (read.length && !read.includes("focus")) breaches.push(`${rule.prelude.replace(/\s+/g, " ")}: ${prop.trim()}`);
-		}
-	}
-	return breaches;
-}
-
-/** The action buttons not drawn in `primary` on `on-primary`, and the rules of theirs that read the Mint accent. */
-function actionButtonBreaches(css) {
-	const rules = parseRules(css);
-	const breaches = [];
-	for (const button of ACTION_BUTTONS) {
-		const own = rules.filter((r) => r.selectors.includes(button));
-		if (!own.some((r) => /background-color:\s*var\(--ai-agent-panel-primary\)/.test(r.body) && /(?<!-)color:\s*var\(--ai-agent-panel-on-primary\)/.test(r.body)))
-			breaches.push(`${button}: not primary on on-primary`);
-		for (const r of rules.filter((r) => r.selectors.some((sel) => sel.startsWith(button))))
-			if (/var\(--ai-agent-panel-accent(?:-hover|-soft|-line)?\)/.test(r.body)) breaches.push(`${r.prelude.replace(/\s+/g, " ")}: reads the accent`);
-	}
-	return breaches;
-}
 
 /**
  * The pairs of a prompt color (R28, ADR-017 Prompt color): the prompt's text on its fill; "You" (`user-ink`) on it at
@@ -240,28 +163,6 @@ function contrastBelow(css, pairs = PAIRS, selection = "mist") {
 
 test("PRD-001.R28, R34: every pair the panel draws keeps its contrast in both palettes", () => {
 	assert.deepEqual(contrastBelow(readFileSync(path.join(ROOT, "styles.css"), "utf8")), []);
-});
-
-test("PRD-001.R34: the palette blocks carry ADR-017's Gummy brand colors", () => {
-	const css = readFileSync(path.join(ROOT, "styles.css"), "utf8");
-	for (const [palette, selector] of Object.entries(PALETTES)) {
-		const tokens = paletteTokens(css, selector);
-		const found = Object.fromEntries(Object.keys(BRAND[palette]).map((name) => [name, tokens.get(name)?.toLowerCase()]));
-		assert.deepEqual(found, BRAND[palette], palette);
-		assert.equal(tokens.get("host-accent"), "var(--interactive-accent)", `${palette}: the Accent prompt color reads Obsidian's accent`);
-		for (const name of ["prompt-accent-fill", "prompt-accent-line", "prompt-accent-ink"])
-			assert.match(tokens.get(name), /var\(--ai-agent-panel-host-accent\)/, `${palette}: ${name} follows the host accent`);
-	}
-});
-
-test("PRD-001.R34: focus indicators draw in the focus token, and the filled action buttons in primary, never Mint", () => {
-	const css = readFileSync(path.join(ROOT, "styles.css"), "utf8");
-	assert.deepEqual(focusBreaches(css), []);
-	assert.deepEqual(actionButtonBreaches(css), []);
-	const faintFocus = `${css}\n.ai-agent-panel-composer:focus-within { border-color: var(--ai-agent-panel-accent-line); box-shadow: 0 0 0 3px var(--ai-agent-panel-accent-soft); }`;
-	assert.deepEqual(focusBreaches(faintFocus), [".ai-agent-panel-composer:focus-within: border-color", ".ai-agent-panel-composer:focus-within: box-shadow"]);
-	const mintAllow = `${css}\n.ai-agent-panel .ai-agent-panel-card-footer button.is-primary:active { background-color: var(--ai-agent-panel-accent); }`;
-	assert.deepEqual(actionButtonBreaches(mintAllow), [".ai-agent-panel .ai-agent-panel-card-footer button.is-primary:active: reads the accent"]);
 });
 
 test("PRD-001.R28, R33: under each prompt color, the text keeps 4.5:1 on the fill, and the ink 4.5:1 and its outline 3:1, in both palettes", () => {
