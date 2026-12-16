@@ -49,8 +49,10 @@ Expected files:
   spawn, newline-delimited JSON-RPC framing, the translation into the
   panel's event and permission types.
 - `src/session.ts`, `src/cli-args.ts`, `src/settings-core.ts`: pick the
-  client by profile agent; the agent field and its migration.
-- `src/settings.ts`: an Agent dropdown per profile.
+  client by profile agent; the agent and Codex sandbox fields and their
+  migration; Default mode passes the profile's sandbox (R7).
+- `src/settings.ts`: an Agent dropdown per profile, and a Sandbox dropdown
+  for Codex profiles.
 - `tests/fake-codex.mjs`, `tests/codex-client.test.mjs`,
   `tests/agent-client.test.mjs`; `package.json` `pretest` entries.
 - `docs/current/design/DES-002-cli-client-and-session-lifecycle.md`

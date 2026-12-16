@@ -51,14 +51,21 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
     user's explicit choice to allow for the conversation.
   - The ai-agent-panel system shall never answer with an exec-policy or
     network-policy amendment.
-- **PRD-006.R7** — Modes.
-  - WHILE a Codex conversation is in Plan mode, the ai-agent-panel system
-    shall run its turns with the `read-only` sandbox.
-  - WHILE in Default mode, the ai-agent-panel system shall run its turns
-    with the `workspace-write` sandbox and the `on-request` approval policy.
-  - The ai-agent-panel system shall pass `danger-full-access` or the
-    `never` approval policy only in Bypass mode, which the user picked for
-    that conversation.
+- **PRD-006.R7** — Modes and sandbox.
+  - WHERE a Codex profile sets *Sandbox* to `read-only`, `workspace-write`
+    or `danger-full-access`, the ai-agent-panel system shall pass that
+    sandbox on every turn, and no mode widens it.
+  - WHERE a Codex profile keeps *Sandbox* at *Codex default*, the
+    ai-agent-panel system shall pass no sandbox, so the user's Codex config
+    decides.
+  - WHILE a Codex conversation is in Default mode, the ai-agent-panel system
+    shall use the `on-request` approval policy.
+  - WHILE in Bypass mode, which the user picked for that conversation behind
+    the same consent as Claude Code's Bypass, the ai-agent-panel system
+    shall use the `never` approval policy, so Codex never asks; what Codex
+    can reach stays the profile's sandbox.
+  - WHILE in Plan mode, the ai-agent-panel system shall run turns with the
+    `read-only` sandbox, whatever the profile sets.
 - **PRD-006.R8** — Stop.
   - WHEN the user presses Stop during a Codex turn, the ai-agent-panel
     system shall interrupt the turn and show it as stopped.
@@ -110,10 +117,10 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
   beyond signed in or not.
 - The app-server offers file, command and config methods (`fs/*`,
   `command/exec`, `config/*`, `account/*`). The plugin calls none of them.
-- `--dangerously-bypass-approvals-and-sandbox` is never passed; Bypass maps
-  per R7.
+- `--dangerously-bypass-approvals-and-sandbox` is never passed: Bypass sets
+  only the approval policy, and the sandbox comes from the profile (R7).
 - `docs/current/SECURITY.md` gains the Codex capability rows: consent per
-  approval request, sandbox per mode, no experimental API unless R13 ships.
+  approval request, sandbox per profile, no experimental API unless R13 ships.
 
 ## Failure and recovery
 
@@ -132,7 +139,7 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
 - Release target: 1.1.0 (owner, 2026-12-17).
 - R13 vault tools: deferred until `dynamicTools` leaves the experimental
   schema (owner, 2026-12-17).
-- R7 Bypass: allow it for Codex at all? Default: yes, same consent dialog as
-  Claude Code's Bypass.
+- R7 Bypass: never ask, behind Claude Code's Bypass consent; the sandbox is
+  the profile's setting, as for Claude Code (owner, 2026-12-17).
 - Version floor value: the lowest codex-cli the skeleton passes against
   (tested so far: 0.178.0).

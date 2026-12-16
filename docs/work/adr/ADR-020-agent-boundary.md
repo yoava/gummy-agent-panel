@@ -129,8 +129,10 @@ Components:
   `initialize`, `account/read`, `thread/*` (start, resume), `turn/*`
   (start, interrupt) and answers approval requests; every other server
   request gets a JSON-RPC error.
-- Profile `agent` field: a settings shape change, device-local like the
-  rest of the profile (ADR-009).
+- Profile `agent` field, and a *Sandbox* choice for Codex profiles: a
+  settings shape change, device-local like the rest of the profile
+  (ADR-009). Bypass sets only the approval policy; the sandbox stays the
+  profile's, as Claude Code's *Sandbox* is.
 
 Premortem, impact x probability, inherent then residual:
 
