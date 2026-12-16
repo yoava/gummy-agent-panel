@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { realpathSync } from "node:fs";
 
 const { runShellCommand, shellInvocation, formatShellResultForChat } = await import(
 	"./.build/bash.mjs"
@@ -75,8 +76,10 @@ test("stderr and a non-zero exit are both reported", { skip: !posix }, async () 
 });
 
 test("the working directory is honoured", { skip: !posix }, async () => {
-	const result = await runShellCommand("pwd", { cwd: "/tmp" });
-	assert.match(result.stdout.trim(), /^\/tmp/);
+	// macOS links /tmp to /private/tmp, and a spawned shell prints the real path.
+	const dir = realpathSync("/tmp");
+	const result = await runShellCommand("pwd", { cwd: dir });
+	assert.equal(result.stdout.trim(), dir);
 });
 
 test("shell syntax works, since a shell is what runs it", { skip: !posix }, async () => {

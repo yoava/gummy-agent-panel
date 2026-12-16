@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### For contributors
+
+- **`npm test` passes on macOS.** The shell working-directory test expected
+  `/tmp`, but macOS reports its real path, `/private/tmp`.
+
 ## 1.0.0
 
 **The plugin is now Gummy Agent Panel, the panel is redrawn in Gummy's
