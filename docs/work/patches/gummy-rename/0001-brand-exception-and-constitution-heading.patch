@@ -1,0 +1,25 @@
+diff --git a/docs/current/constitution.md b/docs/current/constitution.md
+index 8b12028..95ce7a5 100644
+--- a/docs/current/constitution.md
++++ b/docs/current/constitution.md
+@@ -1,4 +1,4 @@
+-# Constitution - AI Agent Panel
++# Constitution - Gummy Agent Panel
+ 
+ These non-negotiables are checked at every phase gate. Changes to this file are
+ a human decision, never an autonomous agent edit. Evidence and detail:
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index 0a9687f..f753780 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -28,8 +28,8 @@ export default defineConfig([
+ 					ignoreRegex: [
+ 						// Proper nouns, matched whole: the plugin's own name as it appears
+ 						// in manifest.json, and Anthropic's product name. Sentence case
+-						// would render these "AI agent panel" and "Claude code CLI".
+-						"^(Open )?AI Agent Panel$",
++						// would render these "Gummy agent panel" and "Claude code CLI".
++						"^(Open )?Gummy Agent Panel$",
+ 						"^Claude Code CLI$",
+ 						// Placeholders that show a field's own syntax or repeat the
+ 						// setting's real default, so they must match it character for

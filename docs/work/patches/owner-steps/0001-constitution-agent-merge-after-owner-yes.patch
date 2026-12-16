@@ -1,0 +1,14 @@
+--- a/docs/current/constitution.md
++++ b/docs/current/constitution.md
+@@ -90,8 +90,9 @@
+   enters the tree, a fixture, or a transcript.
+ - Workflow actions are pinned to full commit SHAs; Dependabot proposes pin
+   updates as pull requests.
+-- Agent credentials are scoped below human credentials and never hold merge or
+-  bypass rights.
++- Agent credentials are scoped below human credentials and never hold bypass
++  rights; an agent merges only after the owner's yes for that pull request or
++  under his standing yes (`docs/current/runbooks/agent-work.md`).
+ - Unsupervised automation shall never combine private-data access, untrusted
+   content, and external communication.
+ - Dependency policy: every dependency needs registry verification and human

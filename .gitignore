@@ -1,0 +1,50 @@
+# claude: settings.json is shared and committed; machine-local parts stay here
+.claude/settings.local.json
+.claude/hooks/
+
+graphify-out/
+
+# Dependencies
+node_modules/
+.venv/
+
+# Build output (published via GitHub releases, not the repo)
+main.js
+*.js.map
+build/
+dist/
+target/
+coverage/
+
+# Plugin runtime data - contains user settings, never commit
+data.json
+
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+secrets/
+*.local.*
+
+# Python bytecode from the governance scripts
+__pycache__/
+*.pyc
+
+# Scratch data
+tmp/
+*.snapshot
+
+# OS noise
+.DS_Store
+Thumbs.db
+
+# Editor state
+.idea/
+.vscode/*.local.*
+
+# Logs
+*.log
+npm-debug.log*
+
+# test build output
+tests/.build/
