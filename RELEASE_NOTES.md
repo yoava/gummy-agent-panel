@@ -4,6 +4,10 @@
 
 ### For contributors
 
+- **Codex drafts.** PRD-006 (Codex as a second agent), ADR-020 (the agent
+  boundary: a Codex client over `codex app-server` behind the existing
+  client interface) and TASK-151 (the walking skeleton) are in `docs/work/`
+  for review; Codex is planned for 1.1.0.
 - **`npm test` passes on macOS.** The shell working-directory test expected
   `/tmp`, but macOS reports its real path, `/private/tmp`.
 
