@@ -54,12 +54,15 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
 - **PRD-006.R7** — Modes and sandbox.
   - WHERE a Codex profile sets *Sandbox* to `read-only`, `workspace-write`
     or `danger-full-access`, the ai-agent-panel system shall pass that
-    sandbox on every turn, and no mode widens it.
+    sandbox on every turn outside Plan mode, and no mode widens it.
   - WHERE a Codex profile keeps *Sandbox* at *Codex default*, the
     ai-agent-panel system shall pass no sandbox, so the user's Codex config
     decides.
-  - WHILE a Codex conversation is in Default mode, the ai-agent-panel system
-    shall use the `on-request` approval policy.
+  - WHILE a Codex conversation is in Ask before acting, Accept edits or
+    Plan mode, the ai-agent-panel system shall use the `on-request`
+    approval policy.
+  - WHILE in Accept edits mode, the ai-agent-panel system shall answer a
+    file-change approval with `accept` without a card.
   - WHILE in Bypass mode, which the user picked for that conversation behind
     the same consent as Claude Code's Bypass, the ai-agent-panel system
     shall use the `never` approval policy, so Codex never asks; what Codex
@@ -119,6 +122,8 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
   `command/exec`, `config/*`, `account/*`). The plugin calls none of them.
 - `--dangerously-bypass-approvals-and-sandbox` is never passed: Bypass sets
   only the approval policy, and the sandbox comes from the profile (R7).
+  Bypass in a `danger-full-access` profile has the same effect as that
+  flag; the `docs/current/SECURITY.md` row says so.
 - `docs/current/SECURITY.md` gains the Codex capability rows: consent per
   approval request, sandbox per profile, no experimental API unless R13 ships.
 

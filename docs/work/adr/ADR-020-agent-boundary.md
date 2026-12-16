@@ -103,8 +103,7 @@ in brackets), 1 to 5, 5 best:
 | Long-term fit, a third agent (20) | 3 / 3 | 5 / 5 | 4 / 4 | 1 / 1 | 2 / 2 |
 | Weighted, out of 5.00 | **4.40 / 4.20** | 3.80 / 3.80 | 2.35 / 2.35 | 3.40 / 2.80 | 3.20 / 3.35 |
 
-Both voters rank A first (Claude 4.40, Codex 4.20; Codex session
-`01a280fc-52cc-7eb1-8854-77ece0b6b9ce`, its scores given blind). They
+Both voters rank A first (Claude 4.40, Codex 4.20; Codex scored blind). They
 differ on D's effort (Codex scores "no skeleton" 1) and A's regression risk
 (Codex 4: the shared session code changes too).
 
@@ -141,9 +140,9 @@ Premortem, impact x probability, inherent then residual:
   `accept` or `decline` unless the user chose otherwise, never an
   amendment, and tests cover cancel and stale replies.
 - Protocol drift: app-server is labeled experimental and changes under the
-  panel. 4x3=12, then 4x2=8. Mitigation: schema snapshot fixtures in tests, a version floor at
-`initialize`, a manual check against each new codex-cli minor before a
-release names a tested version.
+  panel. 4x3=12, then 4x2=8. Mitigation: schema snapshot fixtures in
+  tests, a version floor at `initialize`, a manual check against each new
+  codex-cli minor before a release names a tested version.
 
 Validation: TASK-151 (walking skeleton) proves AC-1 to AC-10 with
 `tests/fake-codex.mjs` and a manual run against the real CLI.

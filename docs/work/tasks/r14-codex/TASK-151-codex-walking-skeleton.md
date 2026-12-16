@@ -3,7 +3,7 @@ status: planned
 release: r14-codex
 number: 151
 size: L
-prd: PRD-006.R1, PRD-006.R3, PRD-006.R4, PRD-006.R6, PRD-006.R8, PRD-006.R14
+prd: PRD-006.R1, PRD-006.R3, PRD-006.R4, PRD-006.R6, PRD-006.R7, PRD-006.R8, PRD-006.R14
 ---
 
 # TASK-151 — Codex walking skeleton
@@ -35,9 +35,11 @@ shows a card, Stop interrupts. Gated on PRD-006 and ADR-020 being accepted.
 - AC-8: An unknown server request gets a JSON-RPC error answer; unknown
   notifications are ignored.
 - AC-9: `tests/fake-codex.mjs` stands in for `codex app-server` with
-  scenarios for AC-3 to AC-8; the tests are named with the PRD-006 IDs.
+  scenarios for AC-3 to AC-8 and AC-11; the tests are named with the PRD-006 IDs.
 - AC-10: Manual run against the real codex-cli in a fixture vault, recorded
   in `docs/records/verification/`.
+- AC-11: A Codex profile's *Sandbox* is passed on `thread/start` and each
+  `turn/start`; *Codex default* passes none (PRD-006.R7).
 
 ## Scope
 
@@ -60,7 +62,8 @@ Expected files:
   (Codex rows), `README.md` (OpenAI disclosure, Codex marked preview),
   `RELEASE_NOTES.md`.
 
-Negative scope: resume (R9), modes beyond Default (R7), usage (R12), vault
+Negative scope: resume (R9), R7 modes other than Ask before acting (the
+profile sandbox is in scope), usage (R12), vault
 tools (R13), the agent label (R10) beyond the status line, Windows and WSL
 launch, codex-acp, any `fs/*`, `command/exec`, `config/*` or `account/login*`
 call, the experimental API.
@@ -88,7 +91,7 @@ No tracker is bound; slices land as separate commits trailed `Task: 151`.
 | Key | Scope | Status |
 | --- | --- | --- |
 | S1 | `AgentClient` extraction, profile `agent` field (AC-1, AC-2) | planned |
-| S2 | Codex client, fake, settings dropdown, docs (AC-3 to AC-10) | planned |
+| S2 | Codex client, fake, settings dropdown, docs (AC-3 to AC-11) | planned |
 
 ## Run log
 
