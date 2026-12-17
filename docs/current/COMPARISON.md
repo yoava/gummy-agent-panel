@@ -100,14 +100,14 @@ checked on 2026-09-01 unless marked †, which means 2026-10-12.
 | :-- | :-- | :-- | :-- | :-- |
 | **Conversations** | | | | |
 | Tabs | ✅ | ✅ | ✅ plus floating windows and in-note chats | ✅ per pane |
-| History and session resume | ✅ | ✅ | depends on the agent³ | ✅ |
-| Branch a conversation | ✅ | ✅ | depends on the agent³ | ✅ |
+| History and session resume | ✅ | ✅ | with some agents | ✅ |
+| Branch a conversation | ✅ | ✅ | with some agents | ✅ |
 | Subagent transcripts | ✅ in the agent row's thread | ✅ | ❌ | ✅ |
 | Markdown export | ✅ configurable | ❌ | ✅ | ✅ |
 | Images | ✅ | ✅ | ✅ | ✅ |
 | **Safety** | | | | |
-| Permission prompts | ✅ on by default | ✅ default Auto¹ | ✅ depends on the agent³; auto-allow off | ✅ |
-| Diff before you approve | ✅ **word-level, collapsible, plus a rendered-Markdown preview** | in the transcript, not on the prompt | depends on the agent³ | in the transcript, not on the prompt |
+| Permission prompts | ✅ on by default | ✅ default Auto¹ | ✅ with some agents; auto-allow off | ✅ |
+| Diff before you approve | ✅ **word-level, collapsible, plus a rendered-Markdown preview** | in the transcript, not on the prompt | with some agents | in the transcript, not on the prompt |
 | Undo a turn's file changes | ✅ **Claude Code's checkpoints, files listed first** | ✅ two modes | ❌ docs say use Git | conversation rollback only |
 | **Models and usage** | | | | |
 | Model picker | ✅ **the CLI's own list**² | curated list | from the agent | `/model` |
@@ -122,8 +122,6 @@ checked on 2026-09-01 unless marked †, which means 2026-10-12.
 ¹ Modes Auto, Manual, Accept edits and YOLO; Auto is the default since 2.3.10
 (2026-10-03), YOLO is opt-in.
 ² New models appear without a plugin update.
-³ Agent Client has no agent of its own: you pick one, such as Claude Code
-or Gemini CLI. These features work only if the agent you pick has them.
 
 Copilot (5-hour and 7-day), Claude Panel and the Claude Code VS Code extension
 (`/usage`) also show plan usage (2026-10-12).
