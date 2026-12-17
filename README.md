@@ -114,6 +114,8 @@ Six tools that run inside Obsidian; they can be switched off:
 
 Each call asks for permission first.
 
+![The Roadmap note beside the panel: the agent finds two broken links, renames a note with its backlinks updated after a permission card, and sets a property](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/vault-tools-light.png)
+
 ### History and export
 
 - Every conversation is saved locally and resumes its Claude Code session on a device that ran it, with the same CLI profile. Anywhere else it keeps its messages and starts a fresh session.
