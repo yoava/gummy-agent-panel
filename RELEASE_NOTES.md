@@ -1,6 +1,9 @@
 # Release notes
 
-## Unreleased
+## 1.0.2
+
+**A fix release: the status line no longer reports plan usage as failed
+before your first message.**
 
 ### For users
 
