@@ -11,6 +11,9 @@
   what it can reach would be the profile's sandbox setting.
 - **`npm test` passes on macOS.** The shell working-directory test expected
   `/tmp`, but macOS reports its real path, `/private/tmp`.
+- **`make verify` still fails on macOS** in the policy-script tests, which
+  set a memory limit macOS refuses; run the gate on Linux until the plan's
+  backlog item lands.
 
 ## 1.0.0
 

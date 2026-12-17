@@ -92,6 +92,11 @@ In order; each is its own change with its own tasks and commits:
 
 - Obsidian community-directory listing: 0.3.4 was the review pass; the
   submission state is not recorded in this repository.
+- `make verify` fails on macOS: `bounds()` in `scripts/test_agentic_gates.py`
+  sets `RLIMIT_AS`, which macOS refuses ("current limit exceeds maximum
+  limit"), so about 180 policy tests error; Linux passes. Bound the child
+  another way or skip the limit where the platform refuses it (protected
+  path: owner's yes on a patch).
 - Change 002 (context events), approved; its requirements are in the PRDs.
   All build tasks have landed: 088 to 109 (compaction markers, prompt cache,
   Branch's rewind, session ids and fresh-start records, compacting tint, fork
