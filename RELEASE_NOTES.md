@@ -1,6 +1,10 @@
 # Release notes
 
-## Unreleased
+## 1.0.1
+
+**A documentation release: a clearer comparison table, sharper and more
+screenshots in the README, and the repository back under the name the
+Obsidian directory knows.** The plugin's code is the same as 1.0.0.
 
 ### For users
 
