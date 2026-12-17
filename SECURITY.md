@@ -12,7 +12,7 @@ same code.
 
 Report it privately, through either:
 
-- [GitHub's private reporting form](https://github.com/yoava/gummy-agent-panel/security/advisories/new)
+- [GitHub's private reporting form](https://github.com/yoava/obsidian-ai-agent-panel/security/advisories/new)
   (preferred), or
 - a private message to the maintainer.
 

@@ -24,12 +24,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yoava/gummy-agent-panel.git"
+    "url": "git+https://github.com/yoava/obsidian-ai-agent-panel.git"
   },
   "bugs": {
-    "url": "https://github.com/yoava/gummy-agent-panel/issues"
+    "url": "https://github.com/yoava/obsidian-ai-agent-panel/issues"
   },
-  "homepage": "https://github.com/yoava/gummy-agent-panel#readme",
+  "homepage": "https://github.com/yoava/obsidian-ai-agent-panel#readme",
   "devDependencies": {
     "@types/node": "^24.19.2",
     "esbuild": "^0.28.2",

@@ -9,6 +9,10 @@
   no with symbols; the facts and their dates are unchanged.
 - **Sharper README screenshots.** Both are retaken at twice the resolution
   from the restored look, with demo notes only.
+- **The repository is `yoava/obsidian-ai-agent-panel` again,** the name the
+  Obsidian directory knows it by. Links to `yoava/gummy-agent-panel` redirect
+  there; update a clone's remote with `git remote set-url origin
+  https://github.com/yoava/obsidian-ai-agent-panel.git`.
 
 ### For contributors
 

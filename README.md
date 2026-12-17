@@ -1,9 +1,9 @@
 # <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-white.svg"><img src="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-color.svg" alt="Gummy Agent Panel" height="48"></picture>
 
-[![CI](https://github.com/yoava/gummy-agent-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/yoava/gummy-agent-panel/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/yoava/gummy-agent-panel/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/yoava/gummy-agent-panel/security/code-scanning)
-[![Release](https://img.shields.io/github/v/release/yoava/gummy-agent-panel?sort=semver&label=release)](https://github.com/yoava/gummy-agent-panel/releases/latest)
-[![License](https://img.shields.io/github/license/yoava/gummy-agent-panel)](LICENSE)
+[![CI](https://github.com/yoava/obsidian-ai-agent-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/yoava/obsidian-ai-agent-panel/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/yoava/obsidian-ai-agent-panel/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/yoava/obsidian-ai-agent-panel/security/code-scanning)
+[![Release](https://img.shields.io/github/v/release/yoava/obsidian-ai-agent-panel?sort=semver&label=release)](https://github.com/yoava/obsidian-ai-agent-panel/releases/latest)
+[![License](https://img.shields.io/github/license/yoava/obsidian-ai-agent-panel)](LICENSE)
 
 Gummy Agent Panel runs Claude Code in a side panel in Obsidian; Codex support is next. Part of the Gummy suite: small AI tools with a friendly UI. See what your agents do. Answer them in a click. Enjoy the work.
 
@@ -46,12 +46,12 @@ Sessions run on your Claude plan or API key. The plugin adds no charge, and the 
 
 Community plugins: *Settings > Community plugins > Browse*, search **Gummy Agent Panel**, install, enable.
 
-BRAT: add `yoava/gummy-agent-panel` in [BRAT](https://github.com/TfTHacker/obsidian42-brat).
+BRAT: add `yoava/obsidian-ai-agent-panel` in [BRAT](https://github.com/TfTHacker/obsidian42-brat).
 
 From source:
 
 ```bash
-git clone https://github.com/yoava/gummy-agent-panel.git
+git clone https://github.com/yoava/obsidian-ai-agent-panel.git
 cd gummy-agent-panel
 npm ci
 npm run build
@@ -61,7 +61,7 @@ Copy `manifest.json`, `main.js` and `styles.css` to `<vault>/.obsidian/plugins/a
 
 ### Verifying a release
 
-`main.js`, `manifest.json` and `styles.css` each carry a build-provenance attestation: `gh attestation verify main.js --repo yoava/gummy-agent-panel` (same for the other two files).
+`main.js`, `manifest.json` and `styles.css` each carry a build-provenance attestation: `gh attestation verify main.js --repo yoava/obsidian-ai-agent-panel` (same for the other two files).
 
 ## Use
 
