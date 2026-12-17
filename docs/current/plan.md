@@ -47,10 +47,17 @@ gate below.
 
 ## Next changes
 
-The next release is Codex support, 1.1.0 (owner, 2026-12-17). The panel
-already runs on macOS, Linux and Windows, so the bounds and platform fixes
-(item 5) and the macOS gate failure (backlog) are fixes, not a gate on new
-features.
+Priorities (owner, 2026-12-17):
+
+- **P1: Codex support**, release 1.1.0.
+- **P2: development on macOS.** `make verify` passes only on Linux:
+  `bounds()` in `scripts/test_agentic_gates.py` sets `RLIMIT_AS`, which
+  macOS refuses ("current limit exceeds maximum limit"), so about 180 policy
+  tests error. Bound the child another way or skip the limit where the
+  platform refuses it (protected path: owner's yes on a patch).
+
+The built plugin already installs and runs on macOS, Linux and Windows; the
+bounds and platform fixes (item 5) are fixes, not a gate on new features.
 
 In order; each is its own change with its own tasks and commits:
 
@@ -99,11 +106,6 @@ In order; each is its own change with its own tasks and commits:
   1.0.0, but its reviews fail and new releases are held because the entry is
   tied to the archived repository; an admin has to link it to
   `yoava/obsidian-gummy-agent-panel`.
-- `make verify` fails on macOS: `bounds()` in `scripts/test_agentic_gates.py`
-  sets `RLIMIT_AS`, which macOS refuses ("current limit exceeds maximum
-  limit"), so about 180 policy tests error; Linux passes. Bound the child
-  another way or skip the limit where the platform refuses it (protected
-  path: owner's yes on a patch).
 - Change 002 (context events), approved; its requirements are in the PRDs.
   All build tasks have landed: 088 to 109 (compaction markers, prompt cache,
   Branch's rewind, session ids and fresh-start records, compacting tint, fork

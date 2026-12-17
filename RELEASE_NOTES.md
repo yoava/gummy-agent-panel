@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+### For contributors
+
+- **Priorities.** Codex support (1.1.0) is P1; `make verify` passing on
+  macOS is P2.
+
 ## 1.0.2
 
 **A fix release: the status line no longer reports plan usage as failed
