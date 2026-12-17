@@ -15,9 +15,9 @@
 
 ### For contributors
 
-- **Platforms first.** The plan puts working on macOS, Linux and Windows
-  ahead of new features, starting with the platform fixes and the macOS gate
-  failure.
+- **Codex next.** The next release is Codex support (1.1.0); the panel
+  already runs on macOS, Linux and Windows, and the open platform items are
+  fixes.
 
 ## 1.0.1
 

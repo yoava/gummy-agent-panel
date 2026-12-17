@@ -18,7 +18,7 @@ credentials of its own, and runs nothing sensitive without the user's consent.
 | --- | --- | --- |
 | 0.x | Claude Code integration: chat panel, permission cards with diffs, vault tools, conversation history and checkpoints, CLI profiles, panel commands | shipped; last published version 0.4.0 |
 | 1.0 | The panel redesign, `/clear` in the conversation, the settings redesign and the release-review fixes; Claude Code only | 1.0.0 tagged 2026-10-17; the GitHub release is a draft until the owner publishes it |
-| Later | Codex / ChatGPT (OpenAI) as a second agent beside Claude Code | planned, not started; an L change: PRD, ADRs (D-04), design, and a walking skeleton before feature work |
+| 1.1 | Codex / ChatGPT (OpenAI) as a second agent beside Claude Code | next release; not started; an L change: PRD, ADRs (D-04), design, and a walking skeleton before feature work |
 
 ## Baseline documents
 
@@ -47,9 +47,10 @@ gate below.
 
 ## Next changes
 
-Working on macOS, Linux and Windows comes before any new feature (owner,
-2026-12-17): the bounds and platform fixes (item 5) and the macOS gate
-failure (backlog) go first, then Codex (1.1.0).
+The next release is Codex support, 1.1.0 (owner, 2026-12-17). The panel
+already runs on macOS, Linux and Windows, so the bounds and platform fixes
+(item 5) and the macOS gate failure (backlog) are fixes, not a gate on new
+features.
 
 In order; each is its own change with its own tasks and commits:
 
