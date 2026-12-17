@@ -1,5 +1,13 @@
 # Release notes
 
+## Unreleased
+
+### For contributors
+
+- **Platforms first.** The plan puts working on macOS, Linux and Windows
+  ahead of new features, starting with the platform fixes and the macOS gate
+  failure.
+
 ## 1.0.1
 
 **A documentation release: a clearer comparison table, sharper and more

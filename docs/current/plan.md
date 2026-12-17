@@ -47,6 +47,10 @@ gate below.
 
 ## Next changes
 
+Working on macOS, Linux and Windows comes before any new feature (owner,
+2026-12-17): the bounds and platform fixes (item 5) and the macOS gate
+failure (backlog) go first, then Codex (1.1.0).
+
 In order; each is its own change with its own tasks and commits:
 
 1. **Pre-redesign fixes** (M changes): the confirmed defects below.
@@ -90,8 +94,10 @@ In order; each is its own change with its own tasks and commits:
 
 ## Backlog
 
-- Obsidian community-directory listing: 0.3.4 was the review pass; the
-  submission state is not recorded in this repository.
+- Obsidian community-directory listing: entry `ai-agent-panel` serves
+  1.0.0, but its reviews fail and new releases are held because the entry is
+  tied to the archived repository; an admin has to link it to
+  `yoava/obsidian-ai-agent-panel`.
 - `make verify` fails on macOS: `bounds()` in `scripts/test_agentic_gates.py`
   sets `RLIMIT_AS`, which macOS refuses ("current limit exceeds maximum
   limit"), so about 180 policy tests error; Linux passes. Bound the child
