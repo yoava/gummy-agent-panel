@@ -101,6 +101,8 @@ Windows: a native `claude.exe` or `claude.cmd` install works as is, except that 
 - Modes: Claude Code default (your Claude Code settings decide), Ask before acting, Accept edits, Plan (read-only), Auto-approve everything. *Bypass permissions* is off and hidden until enabled in settings.
 - When Claude asks you a question, it shows up as a form.
 
+<img src="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/diff-rendered-light.png" width="440" alt="An edit card in its Rendered view: the note before and after the change, as formatted Markdown, above Deny, Always allow and Allow">
+
 ### Vault tools
 
 Six tools that run inside Obsidian; they can be switched off:
@@ -128,6 +130,8 @@ Each call asks for permission first.
 - *Appearance*: theme (Auto, Light or Dark), conversation tabs, tooltips, prompt style and color, pinned prompt, jump rail.
 - Default permission mode, plan-usage thresholds, export, CLI profiles stacked under one heading each, with a banner and alert icons when a profile's Claude Code is not found.
 - Each setting syncs or stays on this device. CLI paths and profiles, default permission mode, bypass, vault instructions, the shell escape and vault tools are device-only by default.
+
+![The settings page: usage, export and the Claude Code section with a CLI profile; each setting has a synced or device-only icon](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/settings-light.png)
 
 ## What runs on your machine
 

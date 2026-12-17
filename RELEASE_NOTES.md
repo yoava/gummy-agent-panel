@@ -9,8 +9,9 @@
   no with symbols; the facts and their dates are unchanged.
 - **Sharper README screenshots.** Both are retaken at twice the resolution
   from the restored look, with demo notes only.
-- **A vault-tools screenshot** in the README shows a broken link fixed by a
-  rename that keeps backlinks, and a property set from the panel.
+- **More README screenshots:** the vault tools fixing a broken link and
+  setting a property, an edit card's rendered view, and the settings page
+  with a CLI profile and per-setting sync.
 - **The repository is `yoava/obsidian-ai-agent-panel` again,** the name the
   Obsidian directory knows it by. Links to `yoava/gummy-agent-panel` redirect
   there; update a clone's remote with `git remote set-url origin
