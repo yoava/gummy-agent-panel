@@ -1,7 +1,7 @@
 {
 	"id": "ai-agent-panel",
 	"name": "Gummy Agent Panel",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"minAppVersion": "1.8.7",
 	"description": "Claude Code inside your vault, with cards for sensitive actions and vault tools for links, properties and backlink-safe renames. Unofficial. It uses the Claude Code CLI you install and log in to yourself, which sends what it reads to Anthropic.",
 	"author": "Yoav Aharoni",
