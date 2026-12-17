@@ -32,7 +32,7 @@ The plugin is now Gummy Agent Panel. The id is still `ai-agent-panel`, so settin
 
 1.0.0 is the first release after the panel's redesign: its own light and dark palettes, `/clear` that keeps the conversation on screen, Claude Code's status commands answered as cards, one status line for model, effort, permissions, context and plan usage, settings on one page, and limits on what a synced or edited file can make the panel do. Everything since 0.4.0, with upgrade notes and known issues, is in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
-![The panel at 440 px in light mode, with a permission card open](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/panel-narrow-light.png)
+<img src="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/panel-narrow-light.png" width="440" alt="The panel at 440 px in light mode, with a permission card open">
 
 ## Requirements
 
