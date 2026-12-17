@@ -4,6 +4,10 @@
 
 ### For users
 
+- **Plan usage before your first message.** In a new conversation, with no
+  Claude Code session running yet, the status line said "usage unavailable -
+  click to retry", and retrying could not help. It now reads "usage after
+  first message", and the figures appear once a session runs.
 - **The repository is now `yoava/obsidian-gummy-agent-panel`.** Links to
   `yoava/obsidian-ai-agent-panel` and `yoava/gummy-agent-panel` redirect
   there; update a clone's remote with `git remote set-url origin

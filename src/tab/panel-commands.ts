@@ -43,6 +43,7 @@ const REQUEST_TIMEOUT_MS = 60_000;
 export interface UsageSource {
 	refresh(force: boolean): Promise<UsageSnapshot | null>;
 	readonly lastError: string | null;
+	readonly awaitingSession: boolean;
 }
 
 /** What a tab's panel commands reach outside its state. */
@@ -192,10 +193,10 @@ export class PanelCommands {
 		if (USAGE_COMMANDS.includes(name)) {
 			// A forced, rate-floored `get_usage` to a running CLI; none is started for it (DES-007).
 			const snapshot = await host.usage.refresh(true);
-			const error = host.usage.lastError;
+			const { lastError, awaitingSession } = host.usage;
 			return name === "usage"
-				? usageReport(snapshot, error, usageThresholds(settings), Date.now())
-				: creditsReport(snapshot, error);
+				? usageReport(snapshot, lastError, usageThresholds(settings), Date.now(), awaitingSession)
+				: creditsReport(snapshot, lastError, awaitingSession);
 		}
 		if (name === "cost") {
 			// Only an already running CLI has numbers of its own; not worth a spawn.

@@ -88,6 +88,8 @@ function formatCredits(minorUnits: number | null, currency: string | null): stri
 
 const NO_LIMITS = "No usage limits reported for this account.";
 const FETCHING = "Fetching usage…";
+/** Before any session has run (`UsageService.awaitingSession`). */
+const AWAITING = "Plan usage appears after your first message.";
 
 /** One reported limit window, titled as the CLI titles it (DES-007 Usage surfaces). */
 interface UsageRow {
@@ -166,17 +168,22 @@ function highestWeek(snapshot: UsageSnapshot): { label: string; utilization: num
 
 /**
  * The plan-usage segment: the 5-hour and the highest weekly percentage, each
- * when reported; `usage…` before any usage, "usage unavailable - click to
- * retry" after a failure, "no usage limits" for a snapshot without windows.
+ * when reported; before any usage "usage after first message" while no
+ * session runs, else `usage…`, or "usage unavailable - click to retry" after
+ * a failure; "no usage limits" for a snapshot without windows.
  */
 export function usageSegment(
 	snapshot: UsageSnapshot | null,
 	error: string | null,
 	thresholds: UsageThresholds,
-	now: number
+	now: number,
+	awaitingSession = false
 ): UsageSegmentView {
 	const placeholder = (note: string): UsageSegmentView => ({ items: [], note, level: "normal", label: `Plan usage: ${note}` });
-	if (!snapshot) return placeholder(error ? "usage unavailable - click to retry" : "usage…");
+	if (!snapshot)
+		return placeholder(
+			awaitingSession ? "usage after first message" : error ? "usage unavailable - click to retry" : "usage…"
+		);
 	const items: UsageItem[] = [];
 	const add = (label: string, utilization: number, reset: string) => {
 		const percent = Math.floor(utilization);
@@ -240,8 +247,10 @@ export function usageHover(
 	snapshot: UsageSnapshot | null,
 	error: string | null,
 	thresholds: UsageThresholds,
-	now: number
+	now: number,
+	awaitingSession = false
 ): UsageHoverView {
+	if (!snapshot && awaitingSession) return { failure: null, rows: [], note: AWAITING };
 	const failure = error ? `⚠ Refresh failed: ${error}` : null;
 	const rows = snapshot ? windowViews(snapshot, thresholds, now, shortReset) : [];
 	let note: string | null = null;
@@ -266,12 +275,13 @@ export function usagePopover(
 	snapshot: UsageSnapshot | null,
 	error: string | null,
 	thresholds: UsageThresholds,
-	now: number
+	now: number,
+	awaitingSession = false
 ): UsagePopoverView {
 	if (!snapshot)
 		return {
-			status: error ? `Couldn't fetch usage: ${error}` : FETCHING,
-			failed: error !== null,
+			status: awaitingSession ? AWAITING : error ? `Couldn't fetch usage: ${error}` : FETCHING,
+			failed: !awaitingSession && error !== null,
 			bars: [],
 			empty: null,
 			extra: null,
@@ -291,8 +301,9 @@ export function usagePopover(
 // Cards (PRD-005.R6): reports, drawn and recorded as every panel command's card (DES-003 Report cards)
 
 /** The failure a usage card shows when no usage can be had. */
-function noUsage(error: string | null): Error {
-	return new Error(`Couldn't fetch usage: ${error ?? "unknown error"}`);
+function noUsage(error: string | null, awaitingSession: boolean): Error {
+	const reason = awaitingSession ? "Plan usage comes from a running session - send a message first." : error;
+	return new Error(`Couldn't fetch usage: ${reason ?? "unknown error"}`);
 }
 
 /** Appended when the refresh failed but older figures stand. */
@@ -309,9 +320,10 @@ export function usageReport(
 	snapshot: UsageSnapshot | null,
 	error: string | null,
 	thresholds: UsageThresholds,
-	now: number
+	now: number,
+	awaitingSession = false
 ): CommandReport {
-	if (!snapshot) throw noUsage(error);
+	if (!snapshot) throw noUsage(error, awaitingSession);
 	const bars: ReportBar[] = windowViews(snapshot, thresholds, now, formatReset).map((row) => ({
 		label: row.title,
 		percent: row.percent,
@@ -348,8 +360,12 @@ const USAGE_SETTINGS = { label: "claude.ai/settings/usage", href: "https://claud
  * this period with a bar for the share of the cap, and the settings link;
  * throws "Couldn't fetch usage: <reason>" with no figures at all.
  */
-export function creditsReport(snapshot: UsageSnapshot | null, error: string | null): CommandReport {
-	if (!snapshot) throw noUsage(error);
+export function creditsReport(
+	snapshot: UsageSnapshot | null,
+	error: string | null,
+	awaitingSession = false
+): CommandReport {
+	if (!snapshot) throw noUsage(error, awaitingSession);
 	const extra = snapshot.extraUsage;
 	const report: CommandReport = {
 		title: "Usage credits",

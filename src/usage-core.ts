@@ -77,6 +77,8 @@ const MAX_TICK_MS = 30_000;
 export class UsageService {
 	snapshot: UsageSnapshot | null = null;
 	lastError: string | null = null;
+	/** The last request found no running session: nothing was asked, and nothing failed. */
+	awaitingSession = false;
 	private inFlight: Promise<UsageSnapshot | null> | null = null;
 	private lastAttempt = 0;
 	/** When the last attempt failed; null after a success. */
@@ -109,10 +111,20 @@ export class UsageService {
 	 * Return the freshest snapshot available, fetching only when the cache is
 	 * older than the configured interval (or `force`, still floored to
 	 * MIN_FETCH_INTERVAL_MS). After a failure an unforced call waits out one
-	 * refresh interval, so an outage is not retried on every tick.
+	 * refresh interval, so an outage is not retried on every tick. With no
+	 * running session nothing is asked: `awaitingSession` is set and the
+	 * current snapshot returned.
 	 */
 	refresh(force = false): Promise<UsageSnapshot | null> {
 		if (this.inFlight) return this.inFlight;
+		// No session to ask: wait for one without a failure, a back-off or a spent floor.
+		const client = this.getClient();
+		const awaiting = client === null;
+		if (awaiting !== this.awaitingSession) {
+			this.awaitingSession = awaiting;
+			if (awaiting) this.notify();
+		}
+		if (!client) return Promise.resolve(this.snapshot);
 		const now = this.clock.now();
 		const maxAgeMs = this.refreshMs();
 		if (!force && this.snapshot && now - this.snapshot.fetchedAt < maxAgeMs)
@@ -122,7 +134,7 @@ export class UsageService {
 		if (now - this.lastAttempt < MIN_FETCH_INTERVAL_MS)
 			return Promise.resolve(this.snapshot);
 		this.lastAttempt = now;
-		this.inFlight = this.fetchUsage()
+		this.inFlight = this.fetchUsage(client)
 			.then((snap) => {
 				this.snapshot = snap;
 				this.lastError = null;
@@ -194,12 +206,7 @@ export class UsageService {
 		for (const listener of this.listeners) listener();
 	}
 
-	private async fetchUsage(): Promise<UsageSnapshot> {
-		const client = this.getClient();
-		if (!client)
-			throw new Error(
-				"Plan usage comes from a running session - send a message first."
-			);
+	private async fetchUsage(client: UsageClient): Promise<UsageSnapshot> {
 		const raw = await client.getPlanUsage();
 		if (!raw) throw new Error("This CLI version does not report plan usage.");
 		if (raw.rate_limits_available === false)

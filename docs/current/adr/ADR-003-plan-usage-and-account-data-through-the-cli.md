@@ -68,8 +68,9 @@ The design:
 - Results are cached; the segment polls only while enabled and visible,
   refreshes after each finished turn, and any lookup, forced or not, waits at
   least 10 s after the last.
-- A failure (no session, a CLI without `get_usage`, a login without plan
-  limits) shows "usage unavailable" with the reason, never an error.
+- With no session running the segment waits for the first message; a
+  failure (a CLI without `get_usage`, a login without plan limits) shows
+  "usage unavailable" with the reason, never an error.
 - The info commands (`/status`, `/context`, `/mcp`, ...) use the same pipe
   and may start the CLI, because the user asked. They only read, except
   `/mcp`'s actions: reconnect, and enable/disable (`mcp_toggle`), which

@@ -79,17 +79,17 @@ None costs a model turn. `/context` sends `get_context_usage` too, through the r
 `UsageService.refresh(force)` in `src/usage-core.ts`, first match wins:
 
 1. A request is in flight: return that same promise.
-2. Not forced, and the snapshot is younger than `max(10, usageRefreshSeconds)` seconds: return the snapshot.
-3. Not forced, and the last attempt failed less than `max(10, usageRefreshSeconds)` seconds ago: return the current snapshot, which may be null, without a request.
-4. Less than 10 s since the last attempt: return the current snapshot without a request. This floor applies to forced refreshes too; a forced call inside it is dropped, not deferred.
-5. Otherwise record the attempt time and fetch. On success the snapshot is replaced, `lastError` cleared and the failure time dropped. On failure the snapshot is kept, `lastError` set and the failure time recorded. Either way every listener is called.
+2. No running client: set `awaitingSession` and return the current snapshot, which may be null. Nothing is sent, `lastError` and the failure time stay as they were, and the attempt time is not recorded, so a session that starts is asked at the next call. Listeners are called when `awaitingSession` turns on; any call that finds a client turns it off.
+3. Not forced, and the snapshot is younger than `max(10, usageRefreshSeconds)` seconds: return the snapshot.
+4. Not forced, and the last attempt failed less than `max(10, usageRefreshSeconds)` seconds ago: return the current snapshot, which may be null, without a request.
+5. Less than 10 s since the last attempt: return the current snapshot without a request. This floor applies to forced refreshes too; a forced call inside it is dropped, not deferred.
+6. Otherwise record the attempt time and fetch. On success the snapshot is replaced, `lastError` cleared and the failure time dropped. On failure the snapshot is kept, `lastError` set and the failure time recorded. Either way every listener is called.
 
 - A kept snapshot never expires; after a failure the plan-usage segment keeps showing it, with the error in its hover card and the popover. `lastError` stays set until the next success.
-- A forced refresh (Refresh in the popover, a usage command, a finished turn) skips steps 2 and 3, not the floor.
+- A forced refresh (Refresh in the popover, a usage command, a finished turn) skips steps 3 and 4, not the floor.
 
 | Fetch outcome | `lastError` |
 | --- | --- |
-| No running client | "Plan usage comes from a running session - send a message first." |
 | Reply is not an object | "This CLI version does not report plan usage." |
 | `rate_limits_available` is `false` | "No plan limits on this login - API-key and Bedrock/Vertex sessions have none." |
 | Control error, timeout, or process gone | The client's error text, such as `Control request timed out: get_usage` |
@@ -120,7 +120,7 @@ One timer for all panel views, owned by `UsageService` in `src/usage-core.ts`. E
 - On unload `main` calls `dispose()`: the timer stops and the subscriptions are dropped.
 - A usage-setting change (the plugin's `settings` event) makes each status line redraw for new thresholds and report again; the service re-times the timer when the period changed.
 
-With no running session each request ends at the client getter returning null, so nothing is sent; the segment reads "usage unavailable - click to retry" until a conversation runs, and the first finished turn forces a refresh.
+With no running session each request ends at the client getter returning null, so nothing is sent; the segment reads "usage after first message" until a conversation runs, the next tick (within 30 s) asks it, and the first finished turn forces a refresh. The usage commands then fail with "Couldn't fetch usage: Plan usage comes from a running session - send a message first."
 
 ### Usage surfaces
 
@@ -132,18 +132,19 @@ Plan-usage segment (`usageSegment`), at the status line's end, only while "Show 
 | --- | --- |
 | Snapshot with windows | `5h N%`, with `resets HH:MM` from a 560 px main column; then the highest weekly window: `wk N%` for the all-models week, `Sonnet N%`, or `<model> N%`, a tie going to that order; each when reported |
 | Snapshot without windows | "no usage limits" |
+| No snapshot, no running session (`awaitingSession`) | "usage after first message" |
 | No snapshot, no error | `usage…` |
 | No snapshot, an error | "usage unavailable - click to retry" |
 
 - Each percentage takes the warning color from `usageWarnPercent` (default 70) and the critical color from `usageCritPercent` (default 90); the segment is tinted by the higher of its items. Each threshold is settable from 0 to 100 in steps of 5; the percentages are always in text.
 - Accessible name: "Plan usage: " and the items as shown ("5h 42%, wk 18%"), or the placeholder.
-- Hover card (`usageHover`): `⚠ Refresh failed: <error>` first when the last request failed, then each row with its percent in its threshold color and its reset time; with no row, "Fetching usage…" before the first answer, or "No usage limits reported for this account." for a snapshot without windows. It redraws while shown on every settled request and tick.
+- Hover card (`usageHover`): `⚠ Refresh failed: <error>` first when the last request failed, then each row with its percent in its threshold color and its reset time; with no row, "Plan usage appears after your first message." while no session runs, "Fetching usage…" before the first answer, or "No usage limits reported for this account." for a snapshot without windows. It redraws while shown on every settled request and tick.
 - A click opens the "Plan usage" popover.
 
 "Plan usage" popover (`usagePopover`, `ui/popovers/plan-usage`):
 
 - On open it requests usage, forced when the last request failed (so "click to retry" retries; the 10 s floor still applies), else not forced. While shown it subscribes to the service and redraws in place on every settled request and tick.
-- Lead: "as of HH:MM", or `⚠ Refresh failed: <error> - showing data from HH:MM.`; with no snapshot, `Couldn't fetch usage: <error>` or "Fetching usage…". Beside it Refresh, disabled while the service has a request in flight (`refreshing`, read at every draw, so a tick or another view's show does not re-enable it); a click requests a forced refresh.
+- Lead: "as of HH:MM", or `⚠ Refresh failed: <error> - showing data from HH:MM.`; with no snapshot, "Plan usage appears after your first message." while no session runs, else `Couldn't fetch usage: <error>` or "Fetching usage…". Beside it Refresh, disabled while the service has a request in flight (`refreshing`, read at every draw, so a tick or another view's show does not re-enable it); a click requests a forced refresh.
 - One bar per row: title, percent and bar in its threshold color, reset time; or "No usage limits reported for this account."; then the extra-usage line when enabled.
 - Footer: "/usage in chat", which closes the popover and runs `/usage` in the tab (while a restore runs, nothing, and the popover stays), and "Usage settings ↗", an `external-link` anchor to `https://claude.ai/settings/usage` that Obsidian opens in the browser.
 - Focus on open: Refresh, or "/usage in chat" while Refresh is disabled.

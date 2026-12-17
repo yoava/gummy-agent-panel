@@ -59,7 +59,7 @@ function panel(replies = {}) {
 		settings: () => ({ enableBashMode: true, usageWarnPercent: 70, usageCritPercent: 90, cliProfiles: [], defaultProfileId: "" }),
 		pluginVersion: "0.6.0",
 		cliCommands: () => null,
-		usage: { lastError: null, refresh: async () => null },
+		usage: { lastError: null, awaitingSession: false, refresh: async () => null },
 		modeLabel: () => "Ask before acting",
 		queueSave: () => state.saves++,
 		follow: () => {},

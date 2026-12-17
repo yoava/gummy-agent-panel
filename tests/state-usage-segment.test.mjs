@@ -97,6 +97,25 @@ test("PRD-005.R4: before any usage the segment shows usage…, or click to retry
 	assert.equal(failed.note, "usage unavailable - click to retry");
 });
 
+test("PRD-005.R4: before any session has run the segment, hover card and popover say usage comes after the first message", () => {
+	const segment = usageSegment(null, null, THRESHOLDS, NOW, true);
+	assert.deepEqual([segment.items, segment.note, segment.level], [[], "usage after first message", "normal"]);
+	assert.equal(usageSegment(null, "boom", THRESHOLDS, NOW, true).note, "usage after first message", "no retry offered");
+	assert.deepEqual(usageHover(null, "boom", THRESHOLDS, NOW, true), {
+		failure: null,
+		rows: [],
+		note: "Plan usage appears after your first message.",
+	});
+	const popover = usagePopover(null, null, THRESHOLDS, NOW, true);
+	assert.deepEqual([popover.status, popover.failed], ["Plan usage appears after your first message.", false]);
+	assert.equal(usageSegment(FULL, null, THRESHOLDS, NOW, true).note, null, "earlier figures still show");
+	assert.throws(
+		() => usageReport(null, null, THRESHOLDS, NOW, true),
+		/^Error: Couldn't fetch usage: Plan usage comes from a running session - send a message first\.$/
+	);
+	assert.throws(() => creditsReport(null, null, true), /send a message first/);
+});
+
 test("PRD-005.R4: a snapshot without limit windows shows no usage limits", () => {
 	const view = usageSegment(snapshot({ extraUsage: { isEnabled: true, monthlyLimit: null, usedCredits: 0, utilization: null, currency: "USD", disabledReason: null } }), null, THRESHOLDS, NOW);
 	assert.deepEqual([view.items, view.note], [[], "no usage limits"]);

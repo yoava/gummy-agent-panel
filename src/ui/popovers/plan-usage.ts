@@ -9,6 +9,8 @@ export interface PlanUsageSource {
 	usage: {
 		readonly snapshot: UsageSnapshot | null;
 		readonly lastError: string | null;
+		/** No session has run yet: no usage to ask for. */
+		readonly awaitingSession: boolean;
 		/** A request is in flight: Refresh stays disabled until it settles. */
 		readonly refreshing: boolean;
 		/** Called whenever a request settles and on every timer tick. */
@@ -84,7 +86,7 @@ export class PlanUsagePopover extends Component implements PopoverContent {
 		const parts = this.parts;
 		if (!parts) return;
 		const { usage, thresholds } = this.source;
-		const view = usagePopover(usage.snapshot, usage.lastError, thresholds(), Date.now());
+		const view = usagePopover(usage.snapshot, usage.lastError, thresholds(), Date.now(), usage.awaitingSession);
 		writeText(parts.status, view.status);
 		parts.status.toggleClass("is-failed", view.failed);
 		parts.refresh.disabled = usage.refreshing;

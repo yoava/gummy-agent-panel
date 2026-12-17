@@ -109,16 +109,25 @@ test("PRD-005.R2: a failed request keeps the previous figures and reports the er
 	assert.equal(service.lastError, null);
 });
 
-test("PRD-005.R1: a request without a client, a reply or plan limits names the reason", async () => {
-	const { service, clock, state } = setup();
+test("PRD-005.R1: with no running session the service waits for one without failing", async () => {
+	const { service, clock, state, redraws } = setup();
 	state.client = null;
-	await service.refresh(true);
-	assert.equal(
-		service.lastError,
-		"Plan usage comes from a running session - send a message first."
-	);
+	assert.equal(await service.refresh(true), null);
+	assert.deepEqual([service.awaitingSession, service.lastError], [true, null]);
+	assert.equal(redraws(), 1, "the segment redraws once to say it waits");
+	await service.refresh();
+	assert.equal(redraws(), 1, "no redraw while still waiting");
+	// A session starts within the 10 s floor: the wait spent neither the floor nor a back-off.
+	clock.advance(SECOND);
+	state.client = { getPlanUsage: async () => REPLY };
+	const snapshot = await service.refresh();
+	assert.equal(snapshot?.fiveHour?.utilization, 12.5);
+	assert.deepEqual([service.awaitingSession, service.lastError], [false, null]);
+});
+
+test("PRD-005.R1: a request without a reply or plan limits names the reason", async () => {
+	const { service, clock, state } = setup();
 	state.client = { getPlanUsage: async () => null };
-	clock.advance(10 * SECOND);
 	await service.refresh(true);
 	assert.equal(service.lastError, "This CLI version does not report plan usage.");
 	state.client = { getPlanUsage: async () => ({ rate_limits_available: false }) };

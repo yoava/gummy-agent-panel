@@ -568,8 +568,8 @@ export class StatusLine extends Component implements ResizeMeasure {
 			this.usageCard?.refresh();
 			return;
 		}
-		const { snapshot, lastError } = this.source.usage;
-		const view = usageSegment(snapshot, lastError, usageThresholds(settings), Date.now());
+		const { snapshot, lastError, awaitingSession } = this.source.usage;
+		const view = usageSegment(snapshot, lastError, usageThresholds(settings), Date.now(), awaitingSession);
 		const items = this.usageItemsEl;
 		items.empty();
 		if (view.note) items.createSpan({ cls: "ai-agent-panel-status-usage-note", text: view.note });
@@ -586,8 +586,8 @@ export class StatusLine extends Component implements ResizeMeasure {
 	}
 
 	private drawUsageCard(el: HTMLElement): void {
-		const { snapshot, lastError } = this.source.usage;
-		const view = usageHover(snapshot, lastError, usageThresholds(this.source.settings()), Date.now());
+		const { snapshot, lastError, awaitingSession } = this.source.usage;
+		const view = usageHover(snapshot, lastError, usageThresholds(this.source.settings()), Date.now(), awaitingSession);
 		el.addClass("mod-fixed");
 		if (view.failure) el.createDiv({ cls: "ai-agent-panel-hover-note is-failed", text: view.failure });
 		for (const row of view.rows) {
