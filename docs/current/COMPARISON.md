@@ -92,36 +92,38 @@ so they see the same live state your window does. The mechanism is in
 ## Everything else, feature by feature
 
 Against the three plugins most people actually choose between. Cells were
-checked on 2026-09-01 unless marked: ³ means 2026-10-12.
+checked on 2026-09-01 unless marked †, which means 2026-10-12.
 
-✅ yes · ❌ no · *varies by agent*: Agent Client runs other agents over ACP, so it works only with agents that support it
+✅ yes · ❌ no
 
 | | This plugin | Claudian | Agent Client | Codex Panel |
 | :-- | :-- | :-- | :-- | :-- |
 | **Conversations** | | | | |
 | Tabs | ✅ | ✅ | ✅ plus floating windows and in-note chats | ✅ per pane |
-| History and session resume | ✅ | ✅ | *varies by agent* | ✅ |
-| Branch a conversation | ✅ | ✅ | *varies by agent* | ✅ |
+| History and session resume | ✅ | ✅ | depends on the agent³ | ✅ |
+| Branch a conversation | ✅ | ✅ | depends on the agent³ | ✅ |
 | Subagent transcripts | ✅ in the agent row's thread | ✅ | ❌ | ✅ |
 | Markdown export | ✅ configurable | ❌ | ✅ | ✅ |
 | Images | ✅ | ✅ | ✅ | ✅ |
 | **Safety** | | | | |
-| Permission prompts | ✅ on by default | ✅ default Auto¹ | ✅ *varies by agent*; auto-allow off | ✅ |
-| Diff before you approve | ✅ **word-level, collapsible, plus a rendered-Markdown preview** | in the transcript, not on the prompt | *varies by agent* | in the transcript, not on the prompt |
+| Permission prompts | ✅ on by default | ✅ default Auto¹ | ✅ depends on the agent³; auto-allow off | ✅ |
+| Diff before you approve | ✅ **word-level, collapsible, plus a rendered-Markdown preview** | in the transcript, not on the prompt | depends on the agent³ | in the transcript, not on the prompt |
 | Undo a turn's file changes | ✅ **Claude Code's checkpoints, files listed first** | ✅ two modes | ❌ docs say use Git | conversation rollback only |
 | **Models and usage** | | | | |
 | Model picker | ✅ **the CLI's own list**² | curated list | from the agent | `/model` |
-| Plan usage and quota | ✅ status line and `/usage` | ❌ ³ | ❌ ³ | ✅ for Codex |
-| Tokens, cost and context | ✅ per-category breakdown | context % only | context indicator only ³ | ✅ |
+| Plan usage and quota | ✅ status line and `/usage` | ❌ † | ❌ † | ✅ for Codex |
+| Tokens, cost and context | ✅ per-category breakdown | context % only | context indicator only † | ✅ |
 | **Platform** | | | | |
 | Your own shell command (`!git status`) | ✅ **outside the agent's view unless you share it** | ❌ | ❌ | ❌ |
 | Windows and WSL | ✅ **CLI profiles, detected on both sides** | WSL for Codex only | WSL mode | no WSL handling |
 | Sync control per setting | ✅ **synced or device-local, per setting** | ❌ | ❌ | ❌ |
-| Agents | Claude Code | 6 ³ | 9 + any ACP agent ³ | Codex |
+| Agents | Claude Code | 6 † | 9 + any ACP agent † | Codex |
 
 ¹ Modes Auto, Manual, Accept edits and YOLO; Auto is the default since 2.3.10
 (2026-10-03), YOLO is opt-in.
 ² New models appear without a plugin update.
+³ Agent Client has no agent of its own: you pick one, such as Claude Code
+or Gemini CLI. These features work only if the agent you pick has them.
 
 Copilot (5-hour and 7-day), Claude Panel and the Claude Code VS Code extension
 (`/usage`) also show plan usage (2026-10-12).
