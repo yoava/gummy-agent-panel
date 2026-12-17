@@ -123,8 +123,9 @@ checked on 2026-09-01 unless marked †, which means 2026-10-12.
 (2026-10-03), YOLO is opt-in.
 ² New models appear without a plugin update.
 
-Copilot (5-hour and 7-day), Claude Panel and the Claude Code VS Code extension
-(`/usage`) also show plan usage (2026-10-12).
+Outside these four, Copilot (the 5-hour and 7-day limits), Claude Panel and the
+Claude Code VS Code extension (through `/usage`) also show plan usage, as of
+2026-10-12.
 
 ## When you should use something else
 
