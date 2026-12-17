@@ -1,4 +1,4 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yoava/gummy-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-white.svg"><img src="https://raw.githubusercontent.com/yoava/gummy-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-color.svg" alt="Gummy Agent Panel" height="48"></picture>
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-white.svg"><img src="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-color.svg" alt="Gummy Agent Panel" height="48"></picture>
 
 [![CI](https://github.com/yoava/gummy-agent-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/yoava/gummy-agent-panel/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/yoava/gummy-agent-panel/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/yoava/gummy-agent-panel/security/code-scanning)
@@ -11,7 +11,7 @@ It reads, edits and reorganizes your notes. When you send a message, the open no
 
 The name comes from the candy: something small you can keep around. This plugin is one tool in the Gummy suite. It does one job, Claude Code inside your vault.
 
-![The panel in dark mode: a conversation with numbered prompts, a step card, a finished turn and the status line](https://raw.githubusercontent.com/yoava/gummy-agent-panel/main/docs/images/panel-dark.png)
+![The panel in dark mode: a conversation with numbered prompts, a step card, a finished turn and the status line](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/panel-dark.png)
 
 ## Why this plugin
 
@@ -32,7 +32,7 @@ The plugin is now Gummy Agent Panel. The id is still `ai-agent-panel`, so settin
 
 1.0.0 is the first release after the panel's redesign: its own light and dark palettes, `/clear` that keeps the conversation on screen, Claude Code's status commands answered as cards, one status line for model, effort, permissions, context and plan usage, settings on one page, and limits on what a synced or edited file can make the panel do. Everything since 0.4.0, with upgrade notes and known issues, is in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
-![The panel at 440 px in light mode, with a permission card open](https://raw.githubusercontent.com/yoava/gummy-agent-panel/main/docs/images/panel-narrow-light.png)
+![The panel at 440 px in light mode, with a permission card open](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/panel-narrow-light.png)
 
 ## Requirements
 

@@ -7,6 +7,8 @@
 - **A clearer comparison table.** `COMPARISON.md`'s feature table groups its
   rows (conversations, safety, models and usage, platform) and marks yes and
   no with symbols; the facts and their dates are unchanged.
+- **Sharper README screenshots.** Both are retaken at twice the resolution
+  from the restored look, with demo notes only.
 
 ### For contributors
 
