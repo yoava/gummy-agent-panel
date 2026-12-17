@@ -1,9 +1,9 @@
-# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-white.svg"><img src="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-color.svg" alt="Gummy Agent Panel" height="48"></picture>
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/yoava/obsidian-gummy-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-white.svg"><img src="https://raw.githubusercontent.com/yoava/obsidian-gummy-agent-panel/main/docs/images/brand/gummy-agent-panel-lockup-color.svg" alt="Gummy Agent Panel" height="48"></picture>
 
-[![CI](https://github.com/yoava/obsidian-ai-agent-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/yoava/obsidian-ai-agent-panel/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/yoava/obsidian-ai-agent-panel/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/yoava/obsidian-ai-agent-panel/security/code-scanning)
-[![Release](https://img.shields.io/github/v/release/yoava/obsidian-ai-agent-panel?sort=semver&label=release)](https://github.com/yoava/obsidian-ai-agent-panel/releases/latest)
-[![License](https://img.shields.io/github/license/yoava/obsidian-ai-agent-panel)](LICENSE)
+[![CI](https://github.com/yoava/obsidian-gummy-agent-panel/actions/workflows/ci.yml/badge.svg)](https://github.com/yoava/obsidian-gummy-agent-panel/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/yoava/obsidian-gummy-agent-panel/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/yoava/obsidian-gummy-agent-panel/security/code-scanning)
+[![Release](https://img.shields.io/github/v/release/yoava/obsidian-gummy-agent-panel?sort=semver&label=release)](https://github.com/yoava/obsidian-gummy-agent-panel/releases/latest)
+[![License](https://img.shields.io/github/license/yoava/obsidian-gummy-agent-panel)](LICENSE)
 
 Gummy Agent Panel runs Claude Code in a side panel in Obsidian; Codex support is next. Part of the Gummy suite: small AI tools with a friendly UI. See what your agents do. Answer them in a click. Enjoy the work.
 
@@ -11,7 +11,7 @@ It reads, edits and reorganizes your notes. When you send a message, the open no
 
 The name comes from the candy: something small you can keep around. This plugin is one tool in the Gummy suite. It does one job, Claude Code inside your vault.
 
-![The panel in dark mode: a conversation with numbered prompts, a step card, a finished turn and the status line](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/panel-dark.png)
+![The panel in dark mode: a conversation with numbered prompts, a step card, a finished turn and the status line](https://raw.githubusercontent.com/yoava/obsidian-gummy-agent-panel/main/docs/images/panel-dark.png)
 
 ## Why this plugin
 
@@ -32,7 +32,7 @@ The plugin is now Gummy Agent Panel. The id is still `ai-agent-panel`, so settin
 
 1.0.0 is the first release after the panel's redesign: its own light and dark palettes, `/clear` that keeps the conversation on screen, Claude Code's status commands answered as cards, one status line for model, effort, permissions, context and plan usage, settings on one page, and limits on what a synced or edited file can make the panel do. Everything since 0.4.0, with upgrade notes and known issues, is in [RELEASE_NOTES.md](RELEASE_NOTES.md).
 
-<img src="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/panel-narrow-light.png" width="440" alt="The panel at 440 px in light mode, with a permission card open">
+<img src="https://raw.githubusercontent.com/yoava/obsidian-gummy-agent-panel/main/docs/images/panel-narrow-light.png" width="440" alt="The panel at 440 px in light mode, with a permission card open">
 
 ## Requirements
 
@@ -46,13 +46,13 @@ Sessions run on your Claude plan or API key. The plugin adds no charge, and the 
 
 Community plugins: *Settings > Community plugins > Browse*, search **Gummy Agent Panel**, install, enable.
 
-BRAT: add `yoava/obsidian-ai-agent-panel` in [BRAT](https://github.com/TfTHacker/obsidian42-brat).
+BRAT: add `yoava/obsidian-gummy-agent-panel` in [BRAT](https://github.com/TfTHacker/obsidian42-brat).
 
 From source:
 
 ```bash
-git clone https://github.com/yoava/obsidian-ai-agent-panel.git
-cd gummy-agent-panel
+git clone https://github.com/yoava/obsidian-gummy-agent-panel.git
+cd obsidian-gummy-agent-panel
 npm ci
 npm run build
 ```
@@ -61,7 +61,7 @@ Copy `manifest.json`, `main.js` and `styles.css` to `<vault>/.obsidian/plugins/a
 
 ### Verifying a release
 
-`main.js`, `manifest.json` and `styles.css` each carry a build-provenance attestation: `gh attestation verify main.js --repo yoava/obsidian-ai-agent-panel` (same for the other two files).
+`main.js`, `manifest.json` and `styles.css` each carry a build-provenance attestation: `gh attestation verify main.js --repo yoava/obsidian-gummy-agent-panel` (same for the other two files).
 
 ## Use
 
@@ -101,7 +101,7 @@ Windows: a native `claude.exe` or `claude.cmd` install works as is, except that 
 - Modes: Claude Code default (your Claude Code settings decide), Ask before acting, Accept edits, Plan (read-only), Auto-approve everything. *Bypass permissions* is off and hidden until enabled in settings.
 - When Claude asks you a question, it shows up as a form.
 
-<img src="https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/diff-rendered-light.png" width="440" alt="An edit card in its Rendered view: the note before and after the change, as formatted Markdown, above Deny, Always allow and Allow">
+<img src="https://raw.githubusercontent.com/yoava/obsidian-gummy-agent-panel/main/docs/images/diff-rendered-light.png" width="440" alt="An edit card in its Rendered view: the note before and after the change, as formatted Markdown, above Deny, Always allow and Allow">
 
 ### Vault tools
 
@@ -116,7 +116,7 @@ Six tools that run inside Obsidian; they can be switched off:
 
 Each call asks for permission first.
 
-![The Roadmap note beside the panel: the agent finds two broken links, renames a note with its backlinks updated after a permission card, and sets a property](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/vault-tools-light.png)
+![The Roadmap note beside the panel: the agent finds two broken links, renames a note with its backlinks updated after a permission card, and sets a property](https://raw.githubusercontent.com/yoava/obsidian-gummy-agent-panel/main/docs/images/vault-tools-light.png)
 
 ### History and export
 
@@ -131,7 +131,7 @@ Each call asks for permission first.
 - Default permission mode, plan-usage thresholds, export, CLI profiles stacked under one heading each, with a banner and alert icons when a profile's Claude Code is not found.
 - Each setting syncs or stays on this device. CLI paths and profiles, default permission mode, bypass, vault instructions, the shell escape and vault tools are device-only by default.
 
-![The settings page: usage, export and the Claude Code section with a CLI profile; each setting has a synced or device-only icon](https://raw.githubusercontent.com/yoava/obsidian-ai-agent-panel/main/docs/images/settings-light.png)
+![The settings page: usage, export and the Claude Code section with a CLI profile; each setting has a synced or device-only icon](https://raw.githubusercontent.com/yoava/obsidian-gummy-agent-panel/main/docs/images/settings-light.png)
 
 ## What runs on your machine
 

@@ -60,7 +60,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the maintainer through a
-[private report](https://github.com/yoava/obsidian-ai-agent-panel/security/advisories/new)
+[private report](https://github.com/yoava/obsidian-gummy-agent-panel/security/advisories/new)
 or by contacting [@yoava](https://github.com/yoava) on GitHub. All complaints
 will be reviewed and investigated promptly and fairly.
 

@@ -97,7 +97,7 @@ In order; each is its own change with its own tasks and commits:
 - Obsidian community-directory listing: entry `ai-agent-panel` serves
   1.0.0, but its reviews fail and new releases are held because the entry is
   tied to the archived repository; an admin has to link it to
-  `yoava/obsidian-ai-agent-panel`.
+  `yoava/obsidian-gummy-agent-panel`.
 - `make verify` fails on macOS: `bounds()` in `scripts/test_agentic_gates.py`
   sets `RLIMIT_AS`, which macOS refuses ("current limit exceeds maximum
   limit"), so about 180 policy tests error; Linux passes. Bound the child

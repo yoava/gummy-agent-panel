@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### For users
+
+- **The repository is now `yoava/obsidian-gummy-agent-panel`.** Links to
+  `yoava/obsidian-ai-agent-panel` and `yoava/gummy-agent-panel` redirect
+  there; update a clone's remote with `git remote set-url origin
+  https://github.com/yoava/obsidian-gummy-agent-panel.git`.
+
 ### For contributors
 
 - **Platforms first.** The plan puts working on macOS, Linux and Windows

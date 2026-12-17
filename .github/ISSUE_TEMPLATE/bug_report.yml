@@ -6,8 +6,8 @@ body:
     attributes:
       value: |
         Please do not report a security vulnerability here - use
-        [private reporting](https://github.com/yoava/obsidian-ai-agent-panel/security/advisories/new)
-        instead. See [SECURITY.md](https://github.com/yoava/obsidian-ai-agent-panel/blob/main/SECURITY.md).
+        [private reporting](https://github.com/yoava/obsidian-gummy-agent-panel/security/advisories/new)
+        instead. See [SECURITY.md](https://github.com/yoava/obsidian-gummy-agent-panel/blob/main/SECURITY.md).
 
   - type: textarea
     id: what-happened
