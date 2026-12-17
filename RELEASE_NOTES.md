@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### For users
+
+- **A clearer comparison table.** `COMPARISON.md`'s feature table groups its
+  rows (conversations, safety, models and usage, platform) and marks yes and
+  no with symbols; the facts and their dates are unchanged.
+
 ### For contributors
 
 - **Codex drafts.** PRD-006 (Codex as a second agent), ADR-020 (the agent

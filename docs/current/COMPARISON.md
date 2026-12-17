@@ -91,27 +91,37 @@ so they see the same live state your window does. The mechanism is in
 
 ## Everything else, feature by feature
 
-Against the three plugins most people actually choose between. Cells carry the
-date they were last checked; cells with no date are from 2026-09-01.
+Against the three plugins most people actually choose between. Cells were
+checked on 2026-09-01 unless marked: ³ means 2026-10-12.
 
-| | This | Claudian | Agent Client | Codex Panel |
-| --- | --- | --- | --- | --- |
-| Conversation tabs | yes | yes | yes, plus floating windows and in-note chats | per-pane |
-| History and session resume | yes | yes | agent-dependent | yes |
-| Branch a conversation | yes | yes | agent-dependent | yes |
-| Undo a turn's file changes | **yes**, through Claude Code's checkpoints, after listing the files | yes, two modes | **no** - documentation says use Git | conversation rollback only |
-| Diff before you approve | **yes**, word-level, collapsible, **plus a rendered-Markdown preview** | in transcript, not on the prompt | agent-dependent | in transcript, not on the prompt |
-| Permission prompts | yes, on by default | Auto / Manual / Accept edits / YOLO; **default Auto** since 2.3.10 (2026-10-03), YOLO is opt-in | yes, agent-dependent; auto-allow off | yes |
-| Model picker | **built from the CLI's own reported list**, so new models appear without a plugin update | curated list | agent-supplied | `/model` |
-| Plan usage / quota | yes, in the status line and `/usage` | no (2026-10-12) | no (2026-10-12) | yes, for Codex |
-| Token, cost and context meter | yes, with a per-category breakdown | context % only | context indicator only (2026-10-12) | yes |
-| Subagent transcripts | yes, in the agent row's thread | yes | **no** | yes |
-| Markdown export | yes, configurable | **no** | yes | yes |
-| Images | yes | yes | yes | yes |
-| Run your own shell command (`!git status`) | **yes**, outside the agent's view unless you share it | no | **no** | no |
-| Windows / WSL | **CLI profiles**, auto-detection across both sides | WSL for Codex only | WSL mode | no WSL handling |
-| Per-setting sync control | **yes** - flip any setting between synced and device-local | no | no | no |
-| Agents supported | Claude Code | 6 (2026-10-12) | 9 + any ACP (2026-10-12) | Codex |
+✅ yes · ❌ no · *agent* depends on the agent behind it
+
+| | This plugin | Claudian | Agent Client | Codex Panel |
+| :-- | :-- | :-- | :-- | :-- |
+| **Conversations** | | | | |
+| Tabs | ✅ | ✅ | ✅ plus floating windows and in-note chats | ✅ per pane |
+| History and session resume | ✅ | ✅ | *agent* | ✅ |
+| Branch a conversation | ✅ | ✅ | *agent* | ✅ |
+| Subagent transcripts | ✅ in the agent row's thread | ✅ | ❌ | ✅ |
+| Markdown export | ✅ configurable | ❌ | ✅ | ✅ |
+| Images | ✅ | ✅ | ✅ | ✅ |
+| **Safety** | | | | |
+| Permission prompts | ✅ on by default | ✅ default Auto¹ | ✅ *agent*; auto-allow off | ✅ |
+| Diff before you approve | ✅ **word-level, collapsible, plus a rendered-Markdown preview** | in the transcript, not on the prompt | *agent* | in the transcript, not on the prompt |
+| Undo a turn's file changes | ✅ **Claude Code's checkpoints, files listed first** | ✅ two modes | ❌ docs say use Git | conversation rollback only |
+| **Models and usage** | | | | |
+| Model picker | ✅ **the CLI's own list**² | curated list | from the agent | `/model` |
+| Plan usage and quota | ✅ status line and `/usage` | ❌ ³ | ❌ ³ | ✅ for Codex |
+| Tokens, cost and context | ✅ per-category breakdown | context % only | context indicator only ³ | ✅ |
+| **Platform** | | | | |
+| Your own shell command (`!git status`) | ✅ **outside the agent's view unless you share it** | ❌ | ❌ | ❌ |
+| Windows and WSL | ✅ **CLI profiles, detected on both sides** | WSL for Codex only | WSL mode | no WSL handling |
+| Sync control per setting | ✅ **synced or device-local, per setting** | ❌ | ❌ | ❌ |
+| Agents | Claude Code | 6 ³ | 9 + any ACP agent ³ | Codex |
+
+¹ Modes Auto, Manual, Accept edits and YOLO; Auto is the default since 2.3.10
+(2026-10-03), YOLO is opt-in.
+² New models appear without a plugin update.
 
 Copilot (5-hour and 7-day), Claude Panel and the Claude Code VS Code extension
 (`/usage`) also show plan usage (2026-10-12).
