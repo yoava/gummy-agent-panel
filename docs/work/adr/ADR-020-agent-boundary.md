@@ -50,17 +50,22 @@ second agent, OpenAI Codex (PRD-006), can run beside Claude Code.
 
 ### Option A: adapter at the client seam, Codex translated into the panel's types (recommended)
 
-- `AgentClient`: the methods session code calls on `ClaudeClient` (start,
-  send, interrupt, mode, model, rewind, usage, stop) and its callbacks
-  (`client.ts:62-78`). `ClaudeClient` implements it unchanged; a new
-  `CodexClient` speaks app-server and translates into the existing
-  `StreamMessage` and `PermissionRequest` types. A capability set per agent
-  hides what one lacks (file restore, dollar cost, Claude in Chrome).
+- `AgentClient`: a typed lifecycle (a ready promise, send, interrupt,
+  close, turn outcome, and `decide(requestId, decision)` bound to the
+  connection and turn that asked), replacing the session's reading of
+  Claude's `system/init` and `result` (`session.ts:431`, `:821`).
+  Transcript content still enters as the existing `StreamMessage`;
+  `CodexClient` correlates by item id so a delta and its completed item
+  render once. Permission requests carry an explicit display payload and
+  the decisions offered. Claude-only operations (rewind, Branch, `/clear`,
+  control commands, plan usage) are optional capabilities, checked at the
+  control and at the action. `ClaudeClient` implements the interface with
+  no behavior change.
 - Profiles gain `agent: "claude" | "codex"`; absent means `"claude"`.
 - Advantages: the shipped Claude path does not change; the 19 modules keep
   their types; the boundary is drawn with both protocols in hand, which
   ADR-012 deferred for.
-- Risks: the panel's types stay Claude-shaped, so each Codex item needs a
+- Risks: the transcript types stay Claude-shaped, so each Codex item needs a
   mapping, and a feature with no Claude analogue needs a type change.
 
 ### Option B: neutral agent event model, both clients translate
@@ -123,11 +128,17 @@ Components:
 
 - `AgentClient` (`src/protocol/agent-client.ts`): the session-facing
   contract and the capability set. Nothing else.
-- `CodexClient` (`src/protocol/codex-client.ts`): spawn `codex app-server`,
-  frame JSON-RPC, translate to the panel's types. It calls only
-  `initialize`, `account/read`, `thread/*` (start, resume), `turn/*`
-  (start, interrupt) and answers approval requests; every other server
-  request gets a JSON-RPC error.
+- `CodexClient` (`src/protocol/codex-client.ts`): spawn `codex app-server`
+  with fixed arguments, frame JSON-RPC, translate to the panel's types. It
+  sends only `initialize`, then the `initialized` notification,
+  `account/read` (`refreshToken: false`), `thread/*` (start, resume) and
+  `turn/*` (start, interrupt), and answers approval requests with the
+  decisions they offer; every other server request gets a JSON-RPC error.
+  It sets `approvalsReviewer: "user"` in every mode that asks except Claude
+  Code default, sends each mode's sandbox, policy and reviewer on the next
+  turn after a mode change, since a turn's overrides persist, and records
+  the values `thread/start` reports to restore Claude Code default
+  (PRD-006.R7).
 - Profile `agent` field, and a *Sandbox* choice for Codex profiles: a
   settings shape change, device-local like the rest of the profile
   (ADR-009). Bypass sets only the approval policy; the sandbox stays the
@@ -139,13 +150,28 @@ Premortem, impact x probability, inherent then residual:
   policy-amending decision. 5x2=10, then 5x1=5: `CodexClient` sends only
   `accept` or `decline` unless the user chose otherwise, never an
   amendment, and tests cover cancel and stale replies.
-- Protocol drift: app-server is labeled experimental and changes under the
-  panel. 4x3=12, then 4x2=8. Mitigation: schema snapshot fixtures in
-  tests, a version floor at `initialize`, a manual check against each new
-  codex-cli minor before a release names a tested version.
+- Automatic review: Codex routes approvals of eligible sessions to its own
+  reviewer by default, so a card never shows. 5x3=15, then 5x1=5:
+  reviewer `user` in every mode that asks except Claude Code default
+  (disclosed there), a refused setting ends the turn.
+- Mode leakage: a Plan or Accept edits answer, or a persisted turn
+  override, reaches past what the mode promises. 5x2=10, then 5x1=5: the
+  panel answers without a card only on positive evidence (an initial,
+  non-escalating file change inside the effective writable roots; a request
+  that does not escalate); leaving a mode sends
+  all three values; Plan's guarantee is disclosed as the sandbox's, which
+  an exec-policy allow rule in the user's config can bypass.
+- Protocol drift: app-server is labeled experimental, and `untrusted` is
+  retired from Codex's config though the protocol keeps it. 4x3=12, then
+  4x2=8. Mitigation: schema snapshot fixtures in tests, a version floor
+  read from `initialize`, a manual check against each new codex-cli minor
+  before a release names a tested version.
 
-Validation: TASK-151 (walking skeleton) proves AC-1 to AC-10 with
-`tests/fake-codex.mjs` and a manual run against the real CLI.
+Validation: TASK-151 (walking skeleton) proves its acceptance criteria with
+`tests/fake-codex.mjs` and a manual run against the real CLI; PRD-006's
+*Verification* table assigns the rest to later 1.1.0 tasks. Reviewed by
+Codex (another model family) against the codex-cli 0.178.0 schema and
+source; its findings are in this revision.
 
 Review date: 2027-06-17, or when a third agent is proposed.
 

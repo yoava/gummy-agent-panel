@@ -6,6 +6,10 @@
 
 - **Priorities.** Codex support (1.1.0) is P1; `make verify` passing on
   macOS is P2.
+- **Codex drafts reviewed.** PRD-006, ADR-020 and TASK-151 now route Codex
+  approvals to the user, map every panel mode onto Codex's approval policy
+  and sandbox, and give each requirement its evidence; they await the
+  owner's approval.
 
 ## 1.0.2
 
