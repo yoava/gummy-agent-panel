@@ -154,6 +154,11 @@ In order; each is its own change with its own tasks and commits:
       arguments, instructions, vault tools) stops the process at the turn's
       result (`ClaudeSession.setBusy`, `src/session.ts`); defer the restart
       until the CLI has settled after the turn's result.
+    - DES-003 tables: with the TableBase plugin a reply's table shows twice,
+      because `.ai-agent-panel-turn-text table { display: block }`
+      (`styles.css`) outranks TableBase's `.ms-table-hidden` rule; lower the
+      panel's table selectors with `:where(...)` after checking Obsidian's
+      own table styles do not then win.
   - Code gaps against the accepted designs (no user-visible defect yet):
     - Path segments are split twice, by `resolvePath` (`src/edits.ts`) and
       `pathSegments` (`src/mcp/paths.ts`), on purpose: a rename target passes
@@ -166,3 +171,35 @@ In order; each is its own change with its own tasks and commits:
       (two; moving them needs DES-001 A7, "imports nothing", relaxed as A5
       was), `local-store` and `settings-core` (`storedRecord`, which also
       drops prototype keys); move them to `src/json.ts` (design rule 2).
+- Owner steps:
+  - Add `tests/architecture.test.mjs` and `tests/styles.test.mjs` to
+    `scripts/check_protected_paths.py` (protected: a patch for his yes).
+  - Report the compound-command ask-rule gap (`docs/current/SECURITY.md`) to
+    Claude Code upstream: the permission request carries no marker for it.
+  - Answer `docs/work/research/owner-review/decisions.md` (written before
+    1.0.0; triage what still applies first).
+- Feature ideas, highest value per effort first (effort XS to XL, value 1-5):
+  - Tips on the new-conversation screen, a new one each time with a next
+    button; first tip: ask for a todo list on complex tasks (S-M, 3).
+  - Reopen the conversation behind an exported transcript note: a command
+    and file-menu item on notes in the export folder, and an offer to resume
+    the CLI session from `session:` when the history entry is gone (M, 3).
+  - An export setting listing fence languages kept as written (TableBase's
+    `table`) instead of rewritten to `text`; empty by default, the panel
+    stays inert. Changes ADR-010 and PRD-003's export requirement first
+    (M, 2).
+  - Message times, shown or hidden by a setting: clock or relative time,
+    default and which messages to decide; with show and export toggles for
+    run seconds, cost and similar stats (M, 2).
+  - Color tabs (M, 2).
+  - Onboarding, help and a tutorial, after the tips (M-L, 3).
+  - Read replies aloud; with voice input, a spoken chat (M, 2).
+  - Connect to other projects: document `--add-dir` (S), or a working
+    folder per conversation (L) (2).
+  - Auto-select the model from the first prompt, toggled beside the model
+    dropdown; open: which model picks, and whether a paid extra call per
+    conversation is acceptable (L, 2).
+  - Voice input; system dictation already works in the prompt box (L, 1).
+  - Connect to other machines over SSH or Remote Control (XL, 1).
+- Agents after Codex: the ACP adapter and catalog rows in 1.2.0 and 1.3.0
+  ([decisions and roadmap](../records/research/multi-agent-decisions-2026-10-17.md)).

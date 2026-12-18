@@ -156,6 +156,11 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
 
 ## Security and privacy
 
+- OpenAI's app-server documentation says third-party sign-in has "never
+  been permitted for commercial or hosted services". The plugin is free,
+  local and unofficial; `docs/current/LEGAL.md` gains a paragraph on it and
+  the Codex profile's settings show a notice (owner accepted shipping it,
+  2026-10-17).
 - Codex sends what it reads to the provider its config names, OpenAI by
   default. The README's external-CLI disclosure says so for Codex profiles
   before this ships.
@@ -209,5 +214,10 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
   experimental schema (owner, 2026-12-17).
 - R7 Bypass: never ask, behind Claude Code's Bypass consent; the sandbox is
   the profile's setting, as for Claude Code (owner, 2026-12-17).
+- Multi-agent decisions D3, D5, D9, D10 and D12 (settings sub-pages,
+  per-agent defaults, "agent" instead of "profile" in the UI, the agent's
+  name in strings, one flat agent dropdown;
+  [record](../../records/research/multi-agent-decisions-2026-10-17.md)):
+  which ship in 1.1.0 and which wait for the ACP release.
 - Version floor value: the lowest codex-cli the skeleton passes against
   (tested so far: 0.178.0).

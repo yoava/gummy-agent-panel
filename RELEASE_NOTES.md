@@ -10,6 +10,10 @@
   approvals to the user, map every panel mode onto Codex's approval policy
   and sandbox, and give each requirement its evidence; they await the
   owner's approval.
+- **One backlog.** The old project notes' open tasks moved into the plan
+  backlog, and the multi-agent decisions of 2026-10-17 into a research
+  record; PRD-006 adds the Codex sign-in terms notice and asks which of those
+  decisions ship in 1.1.0.
 
 ## 1.0.2
 
