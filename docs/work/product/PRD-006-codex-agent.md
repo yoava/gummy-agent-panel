@@ -54,25 +54,29 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
     outcome: done, failed or declined.
 - **PRD-006.R6** — Permission cards.
   - The ai-agent-panel system shall route Codex approvals to the user
-    (`approvalsReviewer: "user"`) in every mode that asks; in Claude Code
-    default the user's Codex config decides, which can route them to Codex's
-    automatic reviewer, and in Bypass nothing asks.
+    (`approvalsReviewer: "user"`) in every mode, Claude Code default
+    included, never to Codex's automatic reviewer (constitution, *Consent
+    first*); in Bypass nothing asks.
   - WHEN Codex asks to approve a command or a file change that the mode
     does not answer itself (R7), the ai-agent-panel system shall show a
     permission card with Allow and Deny, and Allow for this conversation
-    when Codex offers it.
+    for a command or file change, with the paths from the change's
+    correlated `item/started`.
   - WHEN the user chooses Allow, the ai-agent-panel system shall answer
     `accept`; Allow for this conversation, `acceptForSession`; Deny,
-    `decline`. A command request offers `accept` and `decline` unless it
-    lists its decisions; a file-change request offers `accept`,
-    `acceptForSession`, `decline` and `cancel`.
+    `decline`. The stable API sends no decision list, so the decisions come
+    from the request kind: a file change and an ordinary command take
+    `accept`, `acceptForSession`, `decline` and `cancel`; a kind Codex
+    answers only with `accept` or `cancel` gets Allow and Deny, Deny sending
+    `cancel`.
   - The ai-agent-panel system shall never answer with an exec-policy or
     network-policy amendment.
   - WHEN Codex withdraws a request (`serverRequest/resolved`), the turn
     stops, or the process ends, the ai-agent-panel system shall retire its
     card, and a later click sends nothing.
   - IF a card cannot be shown (view closed), THEN the ai-agent-panel system
-    shall answer `decline`.
+    shall answer `cancel`, which every request kind takes and which ends the
+    turn.
 - **PRD-006.R7** — Modes and sandbox.
   - WHERE a Codex profile sets *Sandbox* to `read-only`, `workspace-write`
     or `danger-full-access`, the ai-agent-panel system shall pass that
@@ -85,19 +89,23 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
 
     | Mode | Approval policy | Reviewer | The panel answers without a card |
     | --- | --- | --- | --- |
-    | Claude Code default | none passed (Codex default) | none passed | nothing |
+    | Claude Code default | the baseline (Codex default) | `user` | nothing |
     | Ask before acting | `untrusted` | `user` | nothing |
     | Accept edits | `untrusted` | `user` | an initial, non-escalating file change inside the effective writable roots: `accept`; a request without that evidence gets a card |
     | Plan | `on-request`, sandbox `read-only` | `user` | every file change and escalation: `decline` |
-    | Auto-approve everything | `on-request` | `user` | a request shown not to escalate: `accept` |
+    | Auto-approve everything | `on-request` | `user` | a request shown not to escalate and carrying no rule `reason`: `accept`; an escalation or a request Codex's rules flag gets a card |
     | Bypass | `never` | none passed | nothing; Codex never asks |
 
+  - The ai-agent-panel system shall start a thread with no approval policy
+    or reviewer and only the profile's sandbox, store the policy and sandbox
+    `thread/start` reports with the conversation as its baseline, and reuse
+    that stored baseline on resume.
   - WHEN the mode changes, the ai-agent-panel system shall send the new
-    mode's sandbox, approval policy and reviewer on the next turn. For
-    Claude Code default it sends the policy and reviewer `thread/start`
-    reported, and the sandbox it reported once a test shows that value
-    round-trips; until then Plan is not offered on a profile whose *Sandbox*
-    is *Codex default*.
+    mode's sandbox, approval policy and reviewer on the next turn, and every
+    turn after Plan the profile's sandbox. Claude Code default takes the
+    baseline policy; the baseline sandbox is replayed only once a test
+    shows it round-trips, so until then Plan is not offered on a profile
+    whose *Sandbox* is *Codex default*.
   - IF Codex refuses a requested policy, sandbox or reviewer, THEN the
     ai-agent-panel system shall end the turn with the refusal shown and send
     no prompt.

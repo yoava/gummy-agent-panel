@@ -35,11 +35,14 @@ Gated on PRD-006 and ADR-020 being accepted.
   once after; `turn/completed` ends the turn (PRD-006.R4).
 - AC-6: Ask before acting sends `approvalPolicy: "untrusted"` and
   `approvalsReviewer: "user"`; a refusal ends the turn with it shown. A
-  command approval shows a card; Allow answers `accept`, Deny `decline`,
-  only decisions the request offers, never an amendment;
+  `thread/start` carries no policy or reviewer and its reported baseline is
+  stored. A command approval, with no decision list as on the stable API,
+  shows a card; Allow answers `accept`, Deny `decline` (`cancel` for a kind
+  that takes only accept or cancel), never an amendment;
   `serverRequest/resolved`, Stop and exit retire the card and a later click
-  sends nothing; a file-change approval shows a card with its path, or is
-  declined when no card can show (PRD-006.R6, R7).
+  sends nothing; a file-change approval shows a card with the paths from
+  its `item/started`; with no card shown a request gets `cancel`
+  (PRD-006.R6, R7).
 - AC-7: Stop sends `turn/interrupt`, or, before the turn id is known, once
   it is; the turn shows as stopped on `turn/completed` with `interrupted`;
   a completion racing Stop shows once (PRD-006.R8).

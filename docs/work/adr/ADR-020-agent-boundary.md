@@ -134,11 +134,13 @@ Components:
   `account/read` (`refreshToken: false`), `thread/*` (start, resume) and
   `turn/*` (start, interrupt), and answers approval requests with the
   decisions they offer; every other server request gets a JSON-RPC error.
-  It sets `approvalsReviewer: "user"` in every mode that asks except Claude
-  Code default, sends each mode's sandbox, policy and reviewer on the next
-  turn after a mode change, since a turn's overrides persist, and records
-  the values `thread/start` reports to restore Claude Code default
-  (PRD-006.R7).
+  It starts a thread with no policy or reviewer, stores the policy and
+  sandbox `thread/start` reports as the conversation's baseline (reused on
+  resume), sets `approvalsReviewer: "user"` on every turn but Bypass, and
+  sends each mode's sandbox, policy and reviewer on the next turn after a
+  mode change, since a turn's overrides persist (PRD-006.R7). Without the
+  experimental API no request lists its decisions, so the client derives
+  them from the request kind (PRD-006.R6).
 - Profile `agent` field, and a *Sandbox* choice for Codex profiles: a
   settings shape change, device-local like the rest of the profile
   (ADR-009). Bypass sets only the approval policy; the sandbox stays the
@@ -152,8 +154,8 @@ Premortem, impact x probability, inherent then residual:
   amendment, and tests cover cancel and stale replies.
 - Automatic review: Codex routes approvals of eligible sessions to its own
   reviewer by default, so a card never shows. 5x3=15, then 5x1=5:
-  reviewer `user` in every mode that asks except Claude Code default
-  (disclosed there), a refused setting ends the turn.
+  reviewer `user` on every turn but Bypass, a refused setting ends the
+  turn.
 - Mode leakage: a Plan or Accept edits answer, or a persisted turn
   override, reaches past what the mode promises. 5x2=10, then 5x1=5: the
   panel answers without a card only on positive evidence (an initial,
