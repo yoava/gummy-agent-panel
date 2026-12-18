@@ -55,7 +55,7 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
 - **PRD-006.R6** — Permission cards.
   - The ai-agent-panel system shall route Codex approvals to the user
     (`approvalsReviewer: "user"`) in every mode that asks; in Claude Code
-    default the user's Codex config decides and may route them to Codex's
+    default the user's Codex config decides, which can route them to Codex's
     automatic reviewer, and in Bypass nothing asks.
   - WHEN Codex asks to approve a command or a file change that the mode
     does not answer itself (R7), the ai-agent-panel system shall show a
@@ -102,8 +102,8 @@ lists Codex as the next agent (`docs/current/plan.md`, D-04 in
     ai-agent-panel system shall end the turn with the refusal shown and send
     no prompt.
   - WHILE in Bypass mode, which the user picked for that conversation behind
-    the same consent as Claude Code's Bypass, what Codex can reach stays the
-    profile's sandbox.
+    the same consent as Claude Code's Bypass, the ai-agent-panel system shall
+    leave what Codex can reach to the profile's sandbox.
 - **PRD-006.R8** — Stop.
   - WHEN the user presses Stop during a Codex turn, the ai-agent-panel
     system shall send `turn/interrupt` (once the turn id is known) and show
