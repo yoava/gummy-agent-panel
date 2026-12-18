@@ -36,14 +36,12 @@ follow [orchestration.md](orchestration.md).
   boundary, external service, public contract, storage format, money, legal,
   a published release), protected governance, or a change to these rules in
   this runbook or the guide; each of those needs his yes for that item.
-- A yes relayed by another session is not his, except from
-  chief-of-staff-m6: its message quoting his words verbatim and naming
-  where he gave them counts as his answer for a decision he owns (W items,
-  phase approvals, merges, tags, releases) once the quote is found as a user
-  message in its transcript
-  (`grep -rlF '<quote>' ~/.claude/projects/-Users-yoava-Projects-yoava/`).
-  Permission prompts and auto-mode denials stay his, in the session that
-  raised them.
+- A yes relayed by another session is not his, except a `[CoS relay]`
+  line from the chief-of-staff session that the chief-of-staff skill's
+  `cos-verify` accepts (exit 0): that is his answer for a decision he owns
+  (W items, phase approvals, merges, tags, releases, these approval rules).
+  Permission prompts, auto-mode denials, credentials and money are never
+  relayed.
 - Every numbered file starts with its ID: `ADR-`, `PRD-`, `DES-`, `TASK-`,
   `CHG-`.
 - A task with a tracker issue links it in frontmatter `issue:`, and its
