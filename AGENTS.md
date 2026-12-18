@@ -115,7 +115,7 @@ M and L work uses `.agentic/templates/task.md`; active tasks live at
 `docs/work/tasks/<rNN-slug>/TASK-NNN-slug.md`, task numbers are monotonic
 repository-wide, and a code-landing task is one commit with a `Task: NNN`
 trailer. The owner decides each phase approval, tag, push and merge; an agent
-runs it on his yes for that item or his standing yes (`runbooks/agent-work.md`).
+runs it on his yes for that item, relayed or standing (`runbooks/agent-work.md`).
 Unattended runs follow `docs/current/runbooks/orchestration.md`.
 
 Commit each requested feature or fix as its own commit once `make verify`

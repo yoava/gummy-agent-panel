@@ -14,6 +14,9 @@
   backlog, and the multi-agent decisions of 2026-10-17 into a research
   record; PRD-006 adds the Codex sign-in terms notice and asks which of those
   decisions ship in 1.1.0.
+- **Relayed answers.** The owner's answer quoted verbatim by
+  chief-of-staff-m6, once found in its transcript, counts as his for the
+  decisions he owns; permission prompts stay his in each session.
 
 ## 1.0.2
 
