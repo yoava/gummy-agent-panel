@@ -35,6 +35,10 @@ test("PRD-001.R38: a /clear that could not run names the actual cause", () => {
 	assert.equal(declineNote("cancelled"), null, "a Cancel says nothing");
 });
 
+test("ADR-020: a /clear the agent cannot run says so", () => {
+	assert.deepEqual(declineNote("unsupported"), { text: "Not cleared: this agent cannot clear its context.", error: false });
+});
+
 test("PRD-001.R28, R38: the live region says each change of the tray once, in these words", () => {
 	assert.deepEqual(HELD_ANNOUNCEMENT, {
 		clear: "Clear queued until this turn ends",

@@ -4,12 +4,12 @@ import { conversationCost, isBareMessage, parsePanelCommand } from "../commands"
 import type { SendContext } from "../context-format";
 import type { LandedEdit } from "../edit-tracker";
 import type { StoredConversation, StoredMessage } from "../history";
+import type { AgentSignal, TurnOutcome } from "../protocol/agent-client";
 import type {
 	AssistantMessage,
 	BackgroundTask,
 	ContentBlock,
 	ContextUsage,
-	ResultMessage,
 	StreamMessage,
 	UserMessage,
 } from "../protocol/types";
@@ -411,19 +411,22 @@ export class ChatTab extends Events {
 	 * One message of the main thread or a subagent, reduced and applied to
 	 * the model; an edit's pre-edit read starts first, and an edit that
 	 * landed gives its row `+x -y` once the file is read again (PRD-002.R6).
-	 * Returns what the view handles: `system/init` and other system messages.
+	 * `signal` is the client's reading of it (ADR-020); a signal may come with
+	 * no message. Returns what the view handles: readiness, and the
+	 * compaction changes (applied here too), so it can tell a compaction
+	 * status from a mode report.
 	 */
-	applyStream(message: StreamMessage): StreamChange[] {
+	applyStream(message: StreamMessage | null, signal: AgentSignal | null): StreamChange[] {
 		const edits = this.host?.edits;
-		this.setCache(cacheAfter(this.statusData.cache, message, Date.now()));
+		this.setCache(cacheAfter(this.statusData.cache, message, Date.now(), signal));
 		let landed: Map<string, Promise<LandedEdit>> | null = null;
-		if (message.type === "assistant") edits?.noteAssistant(message as AssistantMessage);
-		else if (message.type === "user") landed = edits?.noteResults(message as UserMessage) ?? null;
+		if (message?.type === "assistant") edits?.noteAssistant(message as AssistantMessage);
+		else if (message?.type === "user") landed = edits?.noteResults(message as UserMessage) ?? null;
 		// Their records, before the results release them.
 		const landing = [...(landed ?? [])].map(([id, edit]) => ({ id, edit, record: this.toolRecords.get(id) ?? null }));
-		const step = reduceStream(this.stream, message);
+		const step = reduceStream(this.stream, message, signal);
 		this.stream = step.state;
-		const rest = step.changes.filter((change) => !this.applyChange(change));
+		const rest = step.changes.filter((change) => !this.applyChange(change) || change.type === "compaction");
 		for (const { id, edit, record } of landing)
 			void edit.then(
 				({ pre, after }) => this.landEdit(id, record, pre.before, after),
@@ -432,7 +435,7 @@ export class ChatTab extends Events {
 		return rest;
 	}
 
-	/** Applies a change to the model; false for one the view handles (`system` messages). */
+	/** Applies a change to the model; false for one the view handles (readiness). */
 	private applyChange(change: StreamChange): boolean {
 		const now = Date.now();
 		switch (change.type) {
@@ -468,7 +471,7 @@ export class ChatTab extends Events {
 				this.lastEcho = change.uuid;
 				return true;
 			case "result":
-				this.finishTurn(change.message);
+				this.finishTurn(change.outcome);
 				return true;
 			case "tool-use":
 				this.addCall(change.block.id, change.block.name, change.block.input, now);
@@ -660,24 +663,24 @@ export class ChatTab extends Events {
 	}
 
 	/**
-	 * The turn's `result` (DES-003 Stream to messages): its record (DES-004),
+	 * The turn's end (DES-003 Stream to messages): its record (DES-004),
 	 * its footer with the duration and this turn's cost from the recorded
 	 * totals (PRD-005.R7) or its error, the tokens for the footer's hover
 	 * card, the conversation's totals, and the context lookup (DES-007).
 	 */
-	private finishTurn(message: ResultMessage): void {
+	private finishTurn(outcome: TurnOutcome): void {
 		const host = this.host;
 		if (!host) return;
 		// An error result still reports the session's running total, recorded for the cost.
-		const meta: MetaRecord = message.is_error
-			? { kind: "meta", error: message.result?.slice(0, 500) ?? "Turn failed", costUsd: message.total_cost_usd }
-			: { kind: "meta", durationMs: message.duration_ms, costUsd: message.total_cost_usd };
+		const meta: MetaRecord = outcome.failed
+			? { kind: "meta", error: outcome.error?.slice(0, 500) ?? "Turn failed", costUsd: outcome.costUsd }
+			: { kind: "meta", durationMs: outcome.durationMs, costUsd: outcome.costUsd };
 		// A message queued behind this turn may run next (a held `/clear` waits for it).
 		const queuedBehind = this.queuedSends.length > 0;
 		meta.turn = this.model.open?.turn ?? this.model.turns + 1;
 		if (this.turnUuid) meta.rewindUuid = this.turnUuid;
 		if (this.lastEcho && this.lastEcho !== this.turnUuid) meta.lastPromptUuid = this.lastEcho;
-		if (message.session_id) meta.sessionId = message.session_id;
+		if (outcome.sessionId) meta.sessionId = outcome.sessionId;
 		const session = host.link.session;
 		if (session) meta.profileId = session.profileId;
 		if (this.turnEdited) meta.edited = true;
@@ -691,9 +694,9 @@ export class ChatTab extends Events {
 		const forkBase = host.conversation()?.forkBase;
 		const cost = turnCosts(messages, forkBase)[messages.lastIndexOf(meta)] ?? null;
 		this.settleCalls();
-		this.apply(closeTurn(this.model, footerOf(meta, cost, turnTokens(message.usage)), Date.now()));
+		this.apply(closeTurn(this.model, footerOf(meta, cost, turnTokens(outcome.usage)), Date.now()));
 		// After the record: the conversation's cost is read from the saved turn records.
-		this.addTurnUsage(message.usage, conversationCost(messages, forkBase));
+		this.addTurnUsage(outcome.usage, conversationCost(messages, forkBase));
 		// The window's fill only the CLI knows; it refuses before the first turn.
 		void session?.contextUsage().then((context) => {
 			if (context) this.setContext(context);
@@ -927,8 +930,9 @@ export class ChatTab extends Events {
 		return "sent";
 	}
 
-	/** What keeps a `/clear` from running now: a background task or an agent runs (it asks first), or a restore is under way. */
+	/** What keeps a `/clear` from running now: the agent has no `clear` (ADR-020), a background task or an agent runs (it asks first), or a restore is under way. */
 	clearBlock(): ClearBlock | null {
+		if (this.host && !this.host.link.can("clear")) return "unsupported";
 		return this.unfinished.length > 0 ? "tasks" : this.host?.restoring() ? "restore" : null;
 	}
 
@@ -964,17 +968,19 @@ export class ChatTab extends Events {
 			host.declineClear(cause, text);
 			return "sent";
 		};
-		if (this.clearBlock() === "restore") return declined("restore");
+		const first = this.clearBlock();
+		// Refused before anything asks or the clear starts (ADR-020).
+		if (first === "unsupported" || first === "restore") return declined(first);
 		if (args && !(await host.confirmClear())) return "kept";
 		let block = this.clearBlock();
-		if (block === "restore") return declined("restore");
+		if (block === "restore" || block === "unsupported") return declined(block);
 		if (block === "tasks") {
 			const answer = await host.confirmStop();
 			if (answer === "cancel") return declined("cancelled");
 			block = this.clearBlock();
 			// Tasks that began while the question was open were not asked about.
 			if (block === "tasks" && answer !== "stop") return declined("cancelled");
-			if (block === "restore") return declined("restore");
+			if (block === "restore" || block === "unsupported") return declined(block);
 		}
 		// A hold that began while a dialog was open keeps the clear in its place.
 		if (host.blocked()) return "again";

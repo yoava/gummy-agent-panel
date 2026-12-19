@@ -5,6 +5,8 @@
  * context segment, its hover card, its popover and the `/context` card draw.
  */
 
+import type { AgentSignal } from "../protocol/agent-client";
+
 export const CACHE_HOUR_MS = 3_600_000;
 export const CACHE_FIVE_MIN_MS = 300_000;
 /** Under this much left the cache is expiring. */
@@ -42,14 +44,16 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 /**
- * The cache after one stream message. A message of a subagent (it names a
- * parent tool call) changes nothing: its writes are five-minute in every case
- * observed and never set the main agent's countdown (E4). The same object
- * comes back when nothing changed.
+ * The cache after one stream message and the client's signal for it
+ * (ADR-020): a turn's end settles the refreshing state. A message of a
+ * subagent (it names a parent tool call) changes nothing: its writes are
+ * five-minute in every case observed and never set the main agent's countdown
+ * (E4). The same object comes back when nothing changed.
  */
-export function cacheAfter(cache: PromptCache, message: unknown, now: number): PromptCache {
+export function cacheAfter(cache: PromptCache, message: unknown, now: number, signal: AgentSignal | null): PromptCache {
 	const fields = record(message);
 	if (fields.parent_tool_use_id) return cache;
+	if (signal?.kind === "turnEnd") return cacheIdle(cache);
 	switch (fields.type) {
 		case "stream_event": {
 			const type = record(fields.event).type;
@@ -59,8 +63,6 @@ export function cacheAfter(cache: PromptCache, message: unknown, now: number): P
 		}
 		case "assistant":
 			return reported(cache, record(record(fields.message).usage), now);
-		case "result":
-			return cacheIdle(cache);
 		default:
 			return cache;
 	}

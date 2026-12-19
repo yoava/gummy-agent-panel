@@ -1,7 +1,15 @@
+import type {
+	AgentCapability,
+	AgentClient,
+	AgentClientCallbacks,
+	AgentKind,
+	AgentOperations,
+	AgentSignal,
+} from "./protocol/agent-client";
 import { ClaudeClient, type ClaudeClientOptions } from "./protocol/client";
 import {
+	agentCan,
 	isCliId,
-	isLocalCommandOutput,
 	PROCESS_EXITED,
 	type ContentBlock,
 	type ContextUsage,
@@ -11,7 +19,6 @@ import {
 	type RewindFilesResult,
 	PERMISSION_MODES,
 	type StreamMessage,
-	type UserMessage,
 } from "./protocol/types";
 import type { BranchFailureReason } from "./state/branch-failure";
 
@@ -19,7 +26,8 @@ import type { BranchFailureReason } from "./state/branch-failure";
 export type TurnEnd = "result" | "exit";
 
 export interface SessionEvents {
-	onStreamMessage(msg: StreamMessage): void;
+	/** A transcript message (null: a signal alone), with what the agent's client read it to mean (ADR-020). */
+	onStreamMessage(msg: StreamMessage | null, signal: AgentSignal | null): void;
 	onPermissionRequest(req: PermissionRequest): Promise<PermissionResult>;
 	onPermissionCancelled(requestId: string): void;
 	/** A turn starts or ends; an ending says how: its `result`, or the process exiting. */
@@ -80,7 +88,8 @@ export interface BranchFailure extends BranchFailureReason {
  * disposed.
  */
 export interface ClearGate {
-	message(generation: number, msg: StreamMessage): "consume" | "pass";
+	/** `msg` with the client's signal for it (ADR-020); null for a signal that came alone. */
+	message(generation: number, msg: StreamMessage | null, signal: AgentSignal | null): "consume" | "pass";
 	closed(generation: number): void;
 	/** The user's pick of a mode or model was accepted by the CLI of that process; an open clear keeps it. */
 	picked(generation: number, values: { permissionMode?: string; model?: string }): void;
@@ -101,7 +110,36 @@ const REPLACED = "Claude Code was restarted.";
 
 export type SessionConfig = Omit<ClaudeClientOptions, "model"> & {
 	model?: string;
+	/** The profile's agent (ADR-020); absent is Claude Code; an unknown one never starts. */
+	agent?: AgentKind;
 };
+
+/** Builds the client of one process; the session's link picks it by the profile's agent (ADR-020). */
+export type ClientFactory = (options: SessionConfig, callbacks: AgentClientCallbacks) => AgentClient;
+
+/** The default factory: Claude Code's client, for a Claude Code session only (`ClaudeSession.clientFactory`). */
+const claudeClient: ClientFactory = (options, callbacks) => new ClaudeClient(options, callbacks);
+
+/** The capability that guards each optional operation (ADR-020). */
+const GUARDS: { readonly [K in keyof AgentOperations]: AgentCapability } = {
+	rewindConversation: "branch",
+	rewindFiles: "rewindFiles",
+	controlRequest: "control",
+	stopTask: "stopTask",
+	getPlanUsage: "planUsage",
+	getContextUsage: "contextUsage",
+};
+
+function unsupported(capability: AgentCapability): Error {
+	return new Error(`This agent does not support ${capability}.`);
+}
+
+/** `client`'s operation `name`, bound to it, or a throw when its agent lacks the capability: the action's guard (ADR-020). */
+function operation<K extends keyof AgentOperations>(client: AgentClient, name: K): AgentOperations[K] {
+	const op: Partial<AgentOperations>[K] = client[name];
+	if (!client.capabilities.has(GUARDS[name]) || !op) throw unsupported(GUARDS[name]);
+	return (op as (...args: never[]) => unknown).bind(client) as AgentOperations[K];
+}
 
 /** Spawn-time options a settings change reaches an open conversation with (DES-002). */
 export type LaunchOptions = Partial<
@@ -134,7 +172,7 @@ const CLI_MODES: ReadonlySet<string> = new Set(PERMISSION_MODES);
  * turn state, and forwards protocol events to the view.
  */
 export class ClaudeSession {
-	private client: ClaudeClient | null = null;
+	private client: AgentClient | null = null;
 	private disposed = false;
 	private busyState = false;
 	private restartWhenIdle = false;
@@ -167,9 +205,9 @@ export class ClaudeSession {
 	 */
 	private pendingRewind: BranchRewind | null = null;
 	/** The process the pending rewind went to, so a later send on it does not resend it. */
-	private rewindSentTo: ClaudeClient | null = null;
+	private rewindSentTo: AgentClient | null = null;
 	/** The process whose rewind Claude Code made: its `init` gives the fork its session. */
-	private rewoundOn: ClaudeClient | null = null;
+	private rewoundOn: AgentClient | null = null;
 	sessionId: string | null = null;
 	/**
 	 * Model the live CLI process was spawned with - `init` reports the id it
@@ -189,8 +227,25 @@ export class ClaudeSession {
 		private config: SessionConfig,
 		private readonly events: SessionEvents,
 		/** The CLI profile this session was launched from. */
-		readonly profileId: string
+		readonly profileId: string,
+		private readonly createClient?: ClientFactory
 	) {}
+
+	/**
+	 * The factory for this session's processes: the one given, else Claude
+	 * Code's, which another agent's session never gets, so nothing launches
+	 * another binary with `claude` flags (ADR-020).
+	 */
+	private clientFactory(): ClientFactory {
+		if (this.createClient) return this.createClient;
+		if (this.agent !== "claude") throw new Error(`No client can start the ${this.agent} agent yet.`);
+		return claudeClient;
+	}
+
+	/** The agent this session's processes run (ADR-020). */
+	get agent(): AgentKind {
+		return this.config.agent ?? "claude";
+	}
 
 	get busy(): boolean {
 		return this.busyState;
@@ -216,11 +271,12 @@ export class ClaudeSession {
 
 	/**
 	 * Write `/clear` to the running process (PRD-001.R38). Sets no busy: the
-	 * CLI's answer is no turn. False when no process runs.
+	 * CLI's answer is no turn. False when no process runs or its agent has no
+	 * `clear` (ADR-020).
 	 */
 	writeClear(): boolean {
 		const client = this.client;
-		if (!client?.running || this.replacing) return false;
+		if (!client?.running || this.replacing || !agentCan(this.agent, "clear") || !client.capabilities.has("clear")) return false;
 		client.sendUserMessage("/clear", this.sessionId ?? undefined);
 		return true;
 	}
@@ -288,8 +344,14 @@ export class ClaudeSession {
 	 * not spawn one: plan usage is worth reporting when a session happens to be
 	 * running, never worth starting a process for.
 	 */
-	get liveClient(): ClaudeClient | null {
+	get liveClient(): AgentClient | null {
 		return this.client;
+	}
+
+	/** The running client when its agent reports plan usage; never spawns one. */
+	get usageClient(): Pick<AgentOperations, "getPlanUsage"> | null {
+		const client = this.client;
+		return client?.capabilities.has("planUsage") ? { getPlanUsage: operation(client, "getPlanUsage") } : null;
 	}
 
 	/**
@@ -322,7 +384,7 @@ export class ClaudeSession {
 	}
 
 	/** Write user turns in order, behind the pending rewind and any turns already waiting for it. */
-	private deliver(client: ClaudeClient, contents: (string | ContentBlock[])[]): void {
+	private deliver(client: AgentClient, contents: (string | ContentBlock[])[]): void {
 		// A client no longer current (exited, replaced, or ended by a failed
 		// rewind) gets nothing, the turns behind that rewind included.
 		const write = () => {
@@ -358,14 +420,14 @@ export class ClaudeSession {
 	 * afresh, and `onBranchFailed` says why. Never rejects, since later writes
 	 * wait on it.
 	 */
-	private async rewindBranch(client: ClaudeClient, rewind: BranchRewind): Promise<void> {
+	private async rewindBranch(client: AgentClient, rewind: BranchRewind): Promise<void> {
 		const latest = rewind.latest();
 		let failure: BranchFailureReason;
 		try {
 			// Stored ids come from files the user may edit: only lowercase UUIDs (ADR-018 Decision 1) are sent.
 			if (!isCliId(rewind.target) || (latest !== null && !isCliId(latest)))
 				throw new Error("The stored message to branch from is not a valid message id");
-			const result = await client.rewindConversation(rewind.target, latest);
+			const result = await operation(client, "rewindConversation")(rewind.target, latest);
 			if (result.rewound) {
 				this.rewoundOn = client;
 				return;
@@ -408,8 +470,11 @@ export class ClaudeSession {
 		}
 	}
 
-	private ensureClient(): ClaudeClient {
+	private ensureClient(): AgentClient {
 		if (this.client) return this.client;
+		// Refused before anything changes: no generation, resume or fork is spent (ADR-020).
+		const createClient = this.clientFactory();
+		if (this.pendingRewind && !agentCan(this.agent, "branch")) throw unsupported("branch");
 		// A process a restart replaced (or a disposed session's) reaches nothing:
 		// its late messages, requests and close are dropped, its prompts denied.
 		const current = () => this.client === client;
@@ -428,21 +493,21 @@ export class ClaudeSession {
 			this.config = { ...this.config, forkSession: false };
 			this.events.onResumeRefused?.(refused);
 		}
-		const client: ClaudeClient = new ClaudeClient(
+		const client: AgentClient = createClient(
 			{
 				...this.config,
 				// After a crash or restart, pick the conversation back up.
 				resumeSessionId: resume,
 			},
 			{
-				onStreamMessage: (msg) => {
+				onStreamMessage: (msg, signal) => {
 					if (!current()) return;
-					if (!reached && msg.type === "system" && (msg as { subtype?: string }).subtype === "init") {
+					if (!reached && signal?.kind === "ready") {
 						reached = true;
 						this.events.onReached?.();
 					}
-					if (this.gate?.message(generation, msg) === "consume") return;
-					this.handleStreamMessage(msg);
+					if (this.gate?.message(generation, msg, signal) === "consume") return;
+					this.handleStreamMessage(msg, signal);
 				},
 				onPermissionRequest: (req) => {
 					if (!current()) return Promise.resolve({ behavior: "deny", message: REPLACED });
@@ -506,7 +571,7 @@ export class ClaudeSession {
 		request: { subtype: string; [key: string]: unknown },
 		timeoutMs?: number
 	): Promise<unknown> {
-		return this.withClient((client) => client.controlRequest(request, timeoutMs));
+		return this.withClient("control", (client) => operation(client, "controlRequest")(request, timeoutMs));
 	}
 
 	/**
@@ -514,7 +579,7 @@ export class ClaudeSession {
 	 * `dryRun` only preview it. Spawns the CLI without a prompt when none runs.
 	 */
 	async rewindFiles(userMessageId: string, dryRun: boolean): Promise<RewindFilesResult> {
-		const result = await this.withClient((client) => client.rewindFiles(userMessageId, dryRun));
+		const result = await this.withClient("rewindFiles", (client) => operation(client, "rewindFiles")(userMessageId, dryRun));
 		// A reply that can rewind came from the resumed session's checkpoints, so
 		// the resume worked though no turn has reported the session id yet. A
 		// fork gets its own id only from its first turn.
@@ -542,9 +607,11 @@ export class ClaudeSession {
 	 * Run `use` on the client, spawned if none runs, after any restart's wait
 	 * (so it never spawns a second process) and queued turns; in the same step
 	 * as the last check, so a restart cannot slip between choosing the client
-	 * and writing to it.
+	 * and writing to it. Refused before anything spawns when the session's
+	 * agent lacks `capability` (ADR-020).
 	 */
-	private async withClient<T>(use: (client: ClaudeClient) => Promise<T>): Promise<T> {
+	private async withClient<T>(capability: AgentCapability, use: (client: AgentClient) => Promise<T>): Promise<T> {
+		if (!agentCan(this.agent, capability)) throw unsupported(capability);
 		if (this.disposed) throw new Error("Session disposed");
 		while (this.pending) {
 			await this.pending;
@@ -584,7 +651,7 @@ export class ClaudeSession {
 	 * replacement, is thrown.
 	 */
 	private async switchLive(
-		send: (client: ClaudeClient) => Promise<void>,
+		send: (client: AgentClient) => Promise<void>,
 		superseded: () => boolean,
 		newer: () => boolean
 	): Promise<boolean> {
@@ -603,7 +670,7 @@ export class ClaudeSession {
 				continue;
 			}
 			if (superseded()) return false;
-			const current: ClaudeClient | null = this.client;
+			const current: AgentClient | null = this.client;
 			if (current === client) break;
 			if (newer()) return false;
 			if (!current?.running) break;
@@ -659,7 +726,7 @@ export class ClaudeSession {
 
 	async stopTask(taskId: string): Promise<void> {
 		while (this.pending) await this.pending;
-		if (this.client?.running) await this.client.stopTask(taskId);
+		if (this.client?.running) await operation(this.client, "stopTask")(taskId);
 	}
 
 	/**
@@ -669,7 +736,7 @@ export class ClaudeSession {
 	async contextUsage(): Promise<ContextUsage | null> {
 		if (!this.client?.running) return null;
 		try {
-			return await this.client.getContextUsage();
+			return await operation(this.client, "getContextUsage")();
 		} catch {
 			return null;
 		}
@@ -683,7 +750,7 @@ export class ClaudeSession {
 	 * categories list), or the process ends first.
 	 */
 	async probe(): Promise<ContextUsage> {
-		const usage = await this.withClient((client) => client.getContextUsage(true));
+		const usage = await this.withClient("contextUsage", (client) => operation(client, "getContextUsage")(true));
 		if (!usage) throw new Error("Claude Code did not report the session's context usage");
 		return usage;
 	}
@@ -808,55 +875,49 @@ export class ClaudeSession {
 		return this.disposal;
 	}
 
-	private handleStreamMessage(msg: StreamMessage): void {
-		// A result reaches the view whole before the restart it owes, so the old
+	private handleStreamMessage(msg: StreamMessage | null, signal: AgentSignal | null): void {
+		// A turn's end reaches the view whole before the restart it owes, so the old
 		// turn is recorded before anything the restart's exit completes (a clear).
 		try {
-			this.applyStreamMessage(msg);
+			this.applyStreamMessage(msg, signal);
 		} finally {
-			if (msg.type === "result" && !this.busyState && this.restartWhenIdle) this.restartClient();
+			if (signal?.kind === "turnEnd" && !this.busyState && this.restartWhenIdle) this.restartClient();
 		}
 	}
 
-	private applyStreamMessage(msg: StreamMessage): void {
+	private applyStreamMessage(msg: StreamMessage | null, signal: AgentSignal | null): void {
 		let failure: { err: unknown } | null = null;
-		this.noteEffective(msg);
-		if (msg.type === "system" && (msg as { subtype?: string }).subtype === "init") {
-			this.sessionId = (msg as { session_id?: string }).session_id ?? this.sessionId;
+		this.noteEffective(signal);
+		if (signal?.kind === "ready") {
+			this.sessionId = signal.ready.sessionId ?? this.sessionId;
 			this.adoptBranchSession();
-		} else if (msg.type === "result") {
-			// A fork whose turn ends without an init (an empty /compact) still names its session here.
-			const id = (msg as { session_id?: unknown }).session_id;
-			if (this.rewoundOn !== null && this.rewoundOn === this.client && typeof id === "string" && id)
-				this.sessionId = id;
+		} else if (signal?.kind === "turnEnd") {
+			// A fork whose turn ends without readiness (an empty /compact) still names its session here.
+			const id = signal.outcome.sessionId;
+			if (this.rewoundOn !== null && this.rewoundOn === this.client && id) this.sessionId = id;
 			this.adoptBranchSession();
-			// The result reaches the view even when the busy callback throws, which is then logged.
+			// The turn's end reaches the view even when the busy callback throws, which is then logged.
 			try {
 				this.setBusy(false, "result", false);
 			} catch (err) {
 				failure = { err };
 			}
-		} else if (
-			msg.type === "assistant" ||
-			(msg.type === "user" && !isLocalCommandOutput(msg as UserMessage)) ||
-			msg.type === "stream_event"
-		) {
+		} else if (signal?.kind === "activity") {
 			// A message queued mid-turn may start a new turn after the previous
 			// result already cleared busy - re-arm on any turn activity. A local
 			// command's replayed output (an idle model change) is none.
 			this.setBusy(true);
 		}
-		this.events.onStreamMessage(msg);
+		this.events.onStreamMessage(msg, signal);
 		// Contained, so the client's line loop goes on with the rest of the chunk.
 		if (failure) console.error("Gummy Agent Panel: the busy callback failed at a turn's end", failure.err);
 	}
 
-	/** What the CLI reports of its mode and model, init and status alike, is what it runs with. */
-	private noteEffective(msg: StreamMessage): void {
-		const raw = msg as { type?: string; subtype?: string; model?: unknown; permissionMode?: unknown };
-		if (raw.type !== "system" || (raw.subtype !== "init" && raw.subtype !== "status")) return;
-		if (typeof raw.permissionMode === "string" && raw.permissionMode) this.inForce.permissionMode = raw.permissionMode;
-		if (raw.subtype === "init" && typeof raw.model === "string" && raw.model) this.inForce.model = raw.model;
+	/** What the agent reports of its mode and model, readiness and status alike, is what it runs with. */
+	private noteEffective(signal: AgentSignal | null): void {
+		const report = signal?.kind === "ready" ? signal.ready : signal?.kind === "status" ? signal : null;
+		if (report?.permissionMode) this.inForce.permissionMode = report.permissionMode;
+		if (signal?.kind === "ready" && signal.ready.model) this.inForce.model = signal.ready.model;
 	}
 
 	/**
@@ -960,7 +1021,7 @@ export class ClaudeSession {
 	 * close and go to the next one, which spawns then, or with `warm` even
 	 * when none waits. Its open prompts are cancelled.
 	 */
-	private replaceAfter(old: ClaudeClient, warm: boolean): void {
+	private replaceAfter(old: AgentClient, warm: boolean): void {
 		const generation = this.clientGeneration;
 		this.client = null;
 		this.gate?.closed(generation);

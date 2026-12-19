@@ -115,14 +115,57 @@ No tracker is bound; slices land as separate commits trailed `Task: 151`.
 
 | Key | Scope | Status |
 | --- | --- | --- |
-| S1 | `AgentClient` extraction, profile `agent` field (AC-1, AC-2) | planned |
+| S1 | `AgentClient` extraction, profile `agent` field (AC-1, AC-2) | landed |
 | S2 | Codex client, fake, settings dropdown, docs (AC-3 to AC-12) | planned |
 
 ## Run log
 
+- 2026-12-19, S1 (Claude Opus 5.5): `AgentClient` extraction and the
+  profile and conversation `agent` field. `npm run build`, `npm run lint`,
+  `make docs` and `git diff --check` pass; `npm test` 1897 of 1897 on
+  macOS (the known `tests/bash.test.mjs:77` failure did not occur).
+  Changed Claude paths and their tests: readiness, mode reports, turn end
+  and activity now come from `ClaudeClient`'s signal (`session.test.mjs`,
+  111 tests; `session-undo.test.mjs`, 6; `protocol.test.mjs`, 74;
+  `tab-clear-flow.test.mjs`, 122); the capability-guarded operations,
+  Branch, Restore files, `/clear`, control, stop task, context and plan
+  usage (`session.test.mjs`, `session-undo.test.mjs`, `usage-core.test.mjs`,
+  23); profile normalization (`settings-core.test.mjs`, 126). New:
+  `agent-client.test.mjs`, 7 (ADR-020, PRD-006.R1). One test changed: the
+  `session.test.mjs` test "a result reaches the view even when the busy
+  callback throws" calls the private `handleStreamMessage`, which now takes
+  the signal; its assertions are unchanged.
+- 2026-12-19, S1 fix rounds 1 and 2 (Claude Opus 5.5), from the reviews
+  below: the clear, view, stream, Undo and prompt cache read the client's
+  signal instead of raw `system/init` and `result` (the clear's duplicate
+  `classify` is gone); a static per-agent capability table is checked
+  before any spawn; `/clear` is refused up front on an agent without it;
+  the default factory refuses a non-Claude agent before spending
+  anything; Claude records omit `agent`; `launchSignature` includes it; the
+  approval contract (nothing sent after the agent withdrew a request or
+  the client closed) has shared tests for S2. A withdrawal at `result`
+  tried in round 1 was removed in round 2: it could hang a request the CLI
+  still awaited. Round 3: a stored agent this version does not know is
+  kept verbatim and fails closed as `"unknown"` (no capability, no start);
+  a malformed `user` message gives no signal; tests pin `is_error === true`,
+  number-only fields and `onReached` on `ready` only. `npm test` 1919 of
+  1919 on macOS; `agent-client.test.mjs`, 24.
+
 ## Independent review
 
-Pending
+- S1: Fable (four passes, then two adversarial: the whole slice, and
+  the stored-agent fix) and Grok (the
+  approval path, two passes; other family). Findings fixed in the fix
+  rounds; Codex was capped. Deferred to S2: `send()` marks the turn sent
+  before `ensureClient` refuses an agent (`src/session.ts:371`),
+  unreachable while `SessionLink` refuses a Codex profile first.
+  Also deferred to S2, with the agent picker: reopen reads
+  `conversation.agent`; `SessionLink.relaunch` and `adoptUndo` re-read
+  `profileAgent`, so a profile whose agent changed under the same id never
+  respawns with Claude flags.
+- Accepted risk: a build before 1.1.0 drops an unknown `agent`, so a Codex
+  profile opened there after a downgrade runs as Claude Code; the `codex`
+  binary refuses Claude's flags and exits (impact 2, probability 1).
 
 ## Outcome
 

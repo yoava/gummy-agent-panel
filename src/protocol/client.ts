@@ -1,7 +1,8 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { isJsonObject } from "../json";
 import { clearTimer, setTimer, type TimerHandle } from "../timers";
-import { isCliId, PROCESS_EXITED } from "./types";
+import type { AgentClient, AgentClientCallbacks, AgentSignal, TurnOutcome } from "./agent-client";
+import { AGENT_CAPABILITIES, isCliId, isLocalCommandOutput, PROCESS_EXITED } from "./types";
 import type {
 	ContentBlock,
 	ContextUsage,
@@ -14,6 +15,7 @@ import type {
 	RewindFilesResult,
 	RewindResult,
 	StreamMessage,
+	UserMessage,
 } from "./types";
 
 export interface ClaudeClientOptions {
@@ -56,26 +58,6 @@ export interface ClaudeClientOptions {
 	/** The CLI profile's own arguments (see profileLaunchArgs), appended last. */
 	extraArgs?: string[];
 	env?: Record<string, string>;
-}
-
-export interface ClaudeClientCallbacks {
-	onStreamMessage(msg: StreamMessage): void;
-	/** Resolve with the user's decision. Rejections are reported to the CLI as errors. */
-	onPermissionRequest(req: PermissionRequest): Promise<PermissionResult>;
-	/** The CLI withdrew a pending permission prompt (e.g. after an interrupt). */
-	onPermissionCancelled(requestId: string): void;
-	/**
-	 * One JSON-RPC message for an in-process MCP server. Resolve with the
-	 * JSON-RPC reply, or null for a notification.
-	 */
-	onMcpMessage?(serverName: string, message: unknown): Promise<unknown>;
-	/**
-	 * The initialize handshake's response - carries the CLI's command list and
-	 * the models this install + account accept. Not called when the handshake
-	 * fails (that surfaces via onClose).
-	 */
-	onInitInfo?(info: Record<string, unknown>): void;
-	onClose(info: { code: number | null; error?: string; stderrTail: string }): void;
 }
 
 function isString(value: unknown): value is string {
@@ -257,12 +239,85 @@ function parseRewindFiles(raw: unknown): RewindFilesResult {
 	return result;
 }
 
+const ACTIVITY: AgentSignal = { kind: "activity" };
+const RESET: AgentSignal = { kind: "reset" };
+
+/** A string with text in it, else undefined. */
+function text(value: unknown): string | undefined {
+	return typeof value === "string" && value ? value : undefined;
+}
+
+/** A number, else undefined. */
+function number(value: unknown): number | undefined {
+	return typeof value === "number" ? value : undefined;
+}
+
+/** A `result`'s outcome: its session, turn count, failure and error, whether it fell short of success, duration, cost total and token counts. */
+function turnOutcome(raw: Record<string, unknown>): TurnOutcome {
+	const outcome: TurnOutcome = { sessionId: text(raw.session_id) ?? null, failed: raw.is_error === true };
+	const numTurns = number(raw.num_turns);
+	if (numTurns !== undefined) outcome.numTurns = numTurns;
+	if (outcome.failed && typeof raw.result === "string") outcome.error = raw.result;
+	if (typeof raw.subtype === "string" && raw.subtype !== "success") outcome.unfinished = true;
+	const durationMs = number(raw.duration_ms);
+	if (durationMs !== undefined) outcome.durationMs = durationMs;
+	const costUsd = number(raw.total_cost_usd);
+	if (costUsd !== undefined) outcome.costUsd = costUsd;
+	if (isJsonObject(raw.usage)) outcome.usage = raw.usage;
+	return outcome;
+}
+
+/**
+ * What a stream message means for the session: `system/init` is readiness,
+ * `system/status` a mode report, `result` a turn's end, a
+ * `conversation_reset` from `/clear` the reset, and an assistant message, a
+ * stream event or a user message other than a local command's replayed
+ * output is turn activity.
+ */
+export function claudeSignal(msg: StreamMessage): AgentSignal | null {
+	const raw = msg as unknown as Record<string, unknown>;
+	switch (msg.type) {
+		case "system":
+			if (raw.subtype === "init") {
+				const commands = Array.isArray(raw.slash_commands) ? raw.slash_commands.filter((name): name is string => typeof name === "string") : undefined;
+				return {
+					kind: "ready",
+					ready: {
+						sessionId: typeof raw.session_id === "string" ? raw.session_id : undefined,
+						model: text(raw.model),
+						permissionMode: text(raw.permissionMode),
+						...(commands ? { commands } : {}),
+					},
+				};
+			}
+			if (raw.subtype === "status") return { kind: "status", permissionMode: text(raw.permissionMode) };
+			return null;
+		case "conversation_reset":
+			return raw.trigger === "clear" ? RESET : null;
+		case "result":
+			return { kind: "turnEnd", outcome: turnOutcome(raw) };
+		case "assistant":
+		case "stream_event":
+			return ACTIVITY;
+		case "user": {
+			// A message without content is malformed: no signal, and the rest of the chunk still routes.
+			const content: unknown = (raw.message as { content?: unknown } | null | undefined)?.content;
+			if (typeof content !== "string" && !Array.isArray(content)) return null;
+			return isLocalCommandOutput(msg as UserMessage) ? null : ACTIVITY;
+		}
+		default:
+			return null;
+	}
+}
+
 /**
  * A minimal client for one `claude` CLI process speaking stream-JSON over
  * stdio. The process stays alive across turns; each user message continues
  * the same conversation.
  */
-export class ClaudeClient {
+export class ClaudeClient implements AgentClient {
+	readonly agent = "claude";
+	readonly capabilities = AGENT_CAPABILITIES.claude;
 	private proc: ChildProcessWithoutNullStreams | null = null;
 	private stdoutBuffer = "";
 	private stderrTail: string[] = [];
@@ -274,7 +329,7 @@ export class ClaudeClient {
 
 	constructor(
 		private readonly options: ClaudeClientOptions,
-		private readonly callbacks: ClaudeClientCallbacks
+		private readonly callbacks: AgentClientCallbacks
 	) {}
 
 	get running(): boolean {
@@ -628,7 +683,7 @@ export class ClaudeClient {
 				return;
 			}
 			default:
-				this.callbacks.onStreamMessage(msg);
+				this.callbacks.onStreamMessage(msg, claudeSignal(msg));
 		}
 	}
 

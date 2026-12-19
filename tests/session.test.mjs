@@ -2448,11 +2448,11 @@ test("PRD-001.R38: a result reaches the view even when the busy callback throws,
 		session.warmUp();
 		session.setBusy(true);
 		session.setEffort("high");
-		assert.doesNotThrow(() => session.handleStreamMessage({ type: "result", subtype: "success" }));
+		assert.doesNotThrow(() => session.handleStreamMessage({ type: "result", subtype: "success" }, { kind: "turnEnd", outcome: { sessionId: null } }));
 		assert.deepEqual(order, ["result", "closed"]);
 		assert.equal(logged.mock.callCount(), 1);
 		// The next line of the chunk is processed.
-		assert.doesNotThrow(() => session.handleStreamMessage({ type: "assistant", message: { content: [] } }));
+		assert.doesNotThrow(() => session.handleStreamMessage({ type: "assistant", message: { content: [] } }, { kind: "activity" }));
 		assert.equal(order.at(-1), "assistant");
 	} finally {
 		session.dispose();

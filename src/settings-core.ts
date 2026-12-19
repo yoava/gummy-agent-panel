@@ -5,6 +5,7 @@
  */
 
 import { parseCliModels, type CliModel } from "./models";
+import type { AgentId, AgentKind } from "./protocol/agent-client";
 import type { PermissionFlags, PermissionMode, PermissionRequest, PermissionResult } from "./protocol/types";
 import { OBSIDIAN_MCP_SERVER } from "./tool-labels";
 
@@ -200,6 +201,7 @@ export interface StoredArgValues {
 	effort?: unknown;
 	profileId?: unknown;
 	resolvedModel?: unknown;
+	agent?: unknown;
 }
 
 /**
@@ -219,6 +221,8 @@ export function dropUnsafeArgValues<T extends StoredArgValues>(stored: T): T {
 	if ("resolvedModel" in values && values.resolvedModel !== "" && !isSafeArgValue(values.resolvedModel))
 		values.resolvedModel = "";
 	if ("profileId" in values && !isSafeArgValue(values.profileId)) delete values.profileId;
+	// Never read on reopen yet (TASK-151 S2); what this version writes is kept, anything else reads as absent.
+	if ("agent" in values && storedAgent(values.agent) === undefined && values.agent !== "unknown") delete values.agent;
 	return stored;
 }
 
@@ -318,11 +322,14 @@ export function settingsLaunchOptions(settings: LaunchSettings): SettingsLaunchO
 
 /**
  * What decides how an open session would relaunch: the spawn-time options and
- * each profile's CLI and launch arguments. Equal before and after the settings
+ * each profile's agent, CLI and launch arguments. Equal before and after the settings
  * tab closes means nothing launches differently.
  */
 export function launchSignature(settings: AgentPanelSettings): string {
-	const profiles = settings.cliProfiles.map(({ id, cliPath, useWsl, chrome, sandbox, extraArgs }) => [id, cliPath, useWsl, chrome, sandbox, extraArgs]);
+	const profiles = settings.cliProfiles.map((profile) => {
+		const { id, cliPath, useWsl, chrome, sandbox, extraArgs } = profile;
+		return [id, profileAgent(profile), cliPath, useWsl, chrome, sandbox, extraArgs];
+	});
 	return JSON.stringify([settingsLaunchOptions(settings), profiles]);
 }
 
@@ -503,6 +510,37 @@ export interface CliProfile {
 	sandbox: LaunchToggle;
 	/** Further command-line arguments, as typed; split by parseCliArgs. */
 	extraArgs: string;
+	/**
+	 * The agent CLI the profile runs (ADR-020), as stored: absent is Claude
+	 * Code; any value but `"claude"` and `"codex"` is kept verbatim and reads
+	 * as an unknown agent ({@link profileAgent}).
+	 */
+	agent?: unknown;
+}
+
+/** A known stored agent, or undefined for anything else. */
+export function storedAgent(value: unknown): AgentId | undefined {
+	return value === "claude" || value === "codex" ? value : undefined;
+}
+
+/**
+ * The profile's agent: a profile with none stored is a Claude Code profile
+ * (PRD-006.R1); a stored value this version does not know fails closed as
+ * `"unknown"`, never as Claude Code, so its binary never gets Claude flags.
+ */
+export function profileAgent(profile: Pick<CliProfile, "agent">): AgentKind {
+	if (profile.agent === undefined) return "claude";
+	return storedAgent(profile.agent) ?? "unknown";
+}
+
+/** What a stored record holds of `agent`: nothing for Claude Code, so records from before agents stay as they were (PRD-006.R1). */
+export function recordedAgent(agent: AgentKind): AgentKind | undefined {
+	return agent === "claude" ? undefined : agent;
+}
+
+/** A copy of a stored JSON value that shares no object with it. */
+function storedCopy(value: unknown): unknown {
+	return typeof value === "object" && value !== null ? JSON.parse(JSON.stringify(value)) : value;
 }
 
 /** A profile with every launch option left at the CLI's own default. */
@@ -730,15 +768,17 @@ export function normalizeSettings(settings: AgentPanelSettings): AgentPanelSetti
 	}
 	const profiles = (Array.isArray(settings.cliProfiles) ? settings.cliProfiles : [])
 		.filter((p): p is CliProfile => !!p && typeof p === "object" && typeof p.id === "string")
-		.map((p) =>
-			newProfile(p.id, typeof p.name === "string" ? p.name : "", {
+		.map((p) => {
+			return newProfile(p.id, typeof p.name === "string" ? p.name : "", {
 				cliPath: typeof p.cliPath === "string" ? p.cliPath : "",
 				useWsl: p.useWsl === true,
 				chrome: launchToggle(p.chrome),
 				sandbox: launchToggle(p.sandbox),
 				extraArgs: typeof p.extraArgs === "string" ? p.extraArgs : "",
-			})
-		);
+				// Absent stays absent and reads as Claude Code; any other value is kept as stored, a copy of it.
+				...(p.agent !== undefined ? { agent: storedCopy(p.agent) } : {}),
+			});
+		});
 	if (profiles.length === 0) profiles.push(newProfile("default", "Default"));
 	settings.cliProfiles = profiles;
 	if (!profiles.some((p) => p.id === settings.defaultProfileId))

@@ -10,9 +10,25 @@
  * CLI over stdio; no Anthropic code is bundled or redistributed.
  */
 
+import type { AgentCapability, AgentId, AgentKind } from "./agent-client";
+
 /** The CLI's permission modes the panel knows. */
 export const PERMISSION_MODES = ["default", "acceptEdits", "plan", "bypassPermissions"] as const;
 export type PermissionMode = (typeof PERMISSION_MODES)[number];
+
+/**
+ * The optional operations each agent offers (ADR-020): checked before a
+ * process spawns for one, and a client's `capabilities` is its agent's entry.
+ */
+export const AGENT_CAPABILITIES: Readonly<Record<AgentId, ReadonlySet<AgentCapability>>> = {
+	claude: new Set<AgentCapability>(["branch", "rewindFiles", "clear", "control", "planUsage", "contextUsage", "stopTask"]),
+	codex: new Set<AgentCapability>(),
+};
+
+/** Whether `agent` offers `capability` (ADR-020); an unknown agent offers nothing. */
+export function agentCan(agent: AgentKind, capability: AgentCapability): boolean {
+	return agent !== "unknown" && AGENT_CAPABILITIES[agent].has(capability);
+}
 
 // ---------------------------------------------------------------------------
 // Anthropic API content blocks (subset the UI cares about)
@@ -289,8 +305,13 @@ const CLI_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
  * a chain member with a uuid, but no prompt and no file checkpoint.
  */
 export function isLocalCommandOutput(message: UserMessage): boolean {
-	const content = message.message.content;
-	const first = typeof content === "string" ? content : (content.find((block) => block.type === "text") as TextBlock | undefined)?.text;
+	const content: unknown = message.message?.content;
+	const first =
+		typeof content === "string"
+			? content
+			: Array.isArray(content)
+				? (content.find((block: unknown) => (block as TextBlock | null)?.type === "text") as TextBlock | undefined)?.text
+				: undefined;
 	return typeof first === "string" && first.startsWith("<local-command-stdout>");
 }
 

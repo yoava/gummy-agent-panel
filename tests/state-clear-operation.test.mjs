@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const { classify, idleClear, idleUndo, lostPicks, reduceClear, reduceUndo, undoFailure, COMMIT_MS, REAPPLY_MS, RESULT_MS, UNDO_MS } = await import("./.build/state/clear-operation.mjs");
+const { clearSignal, idleClear, idleUndo, lostPicks, reduceClear, reduceUndo, undoFailure, COMMIT_MS, REAPPLY_MS, RESULT_MS, UNDO_MS } = await import("./.build/state/clear-operation.mjs");
+const { claudeSignal } = await import("./.build/protocol/client.mjs");
+
+/** A Claude Code message as the clear reads it: through the client's signal (ADR-020). */
+const classify = (message) => clearSignal(message ? claudeSignal(message) : null);
 
 const OLD = "0f8b6a2c-1d3e-4f5a-9b7c-8d6e5f4a3b2c";
 const NEW = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -574,12 +578,22 @@ test("PRD-001.R38: closing the tab stops the Undo's CLI and releases the sends w
 });
 
 test("PRD-001.R38: only an error result ends the Undo's CLI; its other messages are no answer", () => {
-	assert.equal(undoFailure({ type: "result", subtype: "error_during_execution", is_error: true }), true);
-	assert.equal(undoFailure({ type: "result", subtype: "error_max_turns" }), true);
-	assert.equal(undoFailure({ type: "result", subtype: "success" }), false);
-	assert.equal(undoFailure({ type: "system", subtype: "init" }), false);
-	assert.equal(undoFailure({ type: "assistant", message: {} }), false);
+	const fails = (message) => undoFailure(claudeSignal(message));
+	assert.equal(fails({ type: "result", subtype: "error_during_execution", is_error: true }), true);
+	assert.equal(fails({ type: "result", subtype: "error_max_turns" }), true);
+	assert.equal(fails({ type: "result", subtype: "success", is_error: true }), true);
+	assert.equal(fails({ type: "result", subtype: "success" }), false);
+	assert.equal(fails({ type: "system", subtype: "init" }), false);
+	assert.equal(fails({ type: "assistant", message: {} }), false);
 	assert.equal(undoFailure(null), false);
+});
+
+test("ADR-020: the Undo reads a failed or unfinished turn end from the agent's signal, never the message", () => {
+	const end = (outcome) => ({ kind: "turnEnd", outcome: { sessionId: null, failed: false, ...outcome } });
+	assert.equal(undoFailure(end({ failed: true })), true);
+	assert.equal(undoFailure(end({ unfinished: true })), true);
+	assert.equal(undoFailure(end({})), false);
+	assert.equal(undoFailure({ kind: "activity" }), false);
 });
 
 // --- The held /clear ---------------------------------------------------------------

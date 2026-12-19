@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { finishStream, reduceStream, STREAM_IDLE } from "./.build/state/stream.mjs";
+import { finishStream, reduceStream, statusMode, STREAM_IDLE } from "./.build/state/stream.mjs";
+import { claudeSignal } from "./.build/protocol/client.mjs";
 
 // Shaped from the parsing in src/view.ts and src/protocol/types.ts before
 // DES-003 slice 7, not from a captured CLI stream.
@@ -29,7 +30,7 @@ const result = { type: "result", subtype: "success", is_error: false, session_id
 function run(messages, state = STREAM_IDLE) {
 	const changes = [];
 	for (const message of messages) {
-		const step = reduceStream(state, message);
+		const step = reduceStream(state, message, claudeSignal(message));
 		state = step.state;
 		changes.push(...step.changes);
 	}
@@ -185,7 +186,7 @@ test("PRD-001.R15: the result finalizes open thinking, then open text, from what
 	assert.deepEqual(changes.slice(-3), [
 		{ type: "thinking-done", text: "hm" },
 		{ type: "text-done", text: "partial" },
-		{ type: "result", message: result },
+		{ type: "result", outcome: claudeSignal(result).outcome },
 	]);
 	assert.deepEqual(state, STREAM_IDLE);
 });
@@ -263,18 +264,25 @@ test("PRD-001.R18: background-task messages become task events, with a finished 
 	assert.deepEqual(run([{ type: "system", subtype: "task_started" }, { type: "system", subtype: "task_updated" }]).changes, [], "no task id");
 });
 
-test("DES-003: system messages pass on by subtype; other message types change nothing", () => {
+test("ADR-020: readiness and a turn's end come from the agent's signal, with or without a message; other system messages change nothing", () => {
 	const init = { type: "system", subtype: "init", session_id: "s", model: "m" };
 	const status = { type: "system", subtype: "status", permissionMode: "plan" };
-	assert.deepEqual(run([init, status]).changes, [
-		{ type: "init", message: init },
-		{ type: "system", subtype: "status", message: status },
-	]);
+	assert.deepEqual(run([init, status]).changes, [{ type: "init", ready: { sessionId: "s", model: "m", permissionMode: undefined } }]);
 	assert.deepEqual(run([{ type: "rate_limit_event" }, { type: "stream_event", event: { type: "message_start" } }]).changes, []);
+	// A signal alone, as an agent that reports readiness outside its transcript sends it.
+	const ready = { kind: "ready", ready: { sessionId: "t" } };
+	assert.deepEqual(reduceStream(STREAM_IDLE, null, ready).changes, [{ type: "init", ready: { sessionId: "t" } }]);
+	const open = run([start("text"), textDelta("cut")]).state;
+	const outcome = { sessionId: "t", failed: false };
+	const ended = reduceStream(open, null, { kind: "turnEnd", outcome });
+	assert.deepEqual(ended.changes, [{ type: "text-done", text: "cut" }, { type: "result", outcome }]);
+	assert.deepEqual(ended.state, STREAM_IDLE);
+	// A Claude-shaped message without its signal is no turn end.
+	assert.deepEqual(reduceStream(open, result, null).changes, []);
 });
 
 // Shapes from the E3 and V5 records (docs/records/verification/2026-10-13-*).
-test("PRD-001.R37: the compaction messages become compaction changes, the other status messages stay system changes", () => {
+test("PRD-001.R37: the compaction messages become compaction changes, the other status messages none", () => {
 	const { changes } = run([
 		{ type: "system", subtype: "status", status: "compacting", compact_output_chars: 0 },
 		{ type: "system", subtype: "status", status: null, compact_result: "success" },
@@ -285,7 +293,6 @@ test("PRD-001.R37: the compaction messages become compaction changes, the other 
 		{ type: "compaction", signal: { type: "compacting" } },
 		{ type: "compaction", signal: { type: "success" } },
 		{ type: "compaction", signal: { type: "boundary", trigger: "auto", preTokens: 81240, postTokens: 13763 } },
-		{ type: "system", subtype: "status", message: { type: "system", subtype: "status", status: "requesting" } },
 	]);
 });
 
@@ -303,4 +310,13 @@ test("PRD-001.R37: a synthetic message with no text changes nothing and is not t
 	const { changes, state } = run([{ ...user([{ type: "image" }], "u-x"), isSynthetic: true }]);
 	assert.deepEqual(changes, []);
 	assert.equal(state.uuid, false);
+});
+
+test("ADR-020: a status signal reports its mode unless the reducer read its message as compaction", () => {
+	const modeOf = (message) => statusMode(run([message]).changes, claudeSignal(message));
+	assert.equal(modeOf({ type: "system", subtype: "status", permissionMode: "plan" }), "plan");
+	assert.equal(modeOf({ type: "system", subtype: "status", status: "compacting", permissionMode: "plan" }), null);
+	assert.equal(modeOf({ type: "system", subtype: "status", status: null, compact_result: "success", permissionMode: "plan" }), null);
+	assert.equal(modeOf({ type: "system", subtype: "status", status: "requesting" }), null);
+	assert.equal(statusMode([], { kind: "activity" }), null);
 });

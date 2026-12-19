@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const { ClaudeClient, cliSpawnSpec } = await import("./.build/protocol/client.mjs");
+const { ClaudeClient, claudeSignal, cliSpawnSpec } = await import("./.build/protocol/client.mjs");
 const { permissionDecision } = await import("./.build/settings-core.mjs");
 const { reduceStream, STREAM_IDLE } = await import("./.build/state/stream.mjs");
 const { EMPTY_MODEL, nextTasks } = await import("./.build/state/tab.mjs");
@@ -181,7 +181,7 @@ test("PRD-001.R15: the turn scenario streams thinking, two replies and a tool ca
 	const changes = [];
 	// The fake CLI's own probes aside.
 	for (const message of messages.filter((m) => m.subtype !== "probe")) {
-		const step = reduceStream(state, message);
+		const step = reduceStream(state, message, claudeSignal(message));
 		state = step.state;
 		changes.push(...step.changes);
 	}
@@ -214,9 +214,9 @@ test("PRD-001.R15: the turn scenario streams thinking, two replies and a tool ca
 		if (change.type === "tool-use") model = addToolUse(model, change.block, null, 0).model;
 	}
 	assert.deepEqual(model.items[1].blocks.map((block) => block.kind), ["thinking", "text", "steps", "text"]);
-	const result = changes.at(-1).message;
+	const result = changes.at(-1).outcome;
 	assert.equal(result.usage.output_tokens, 340);
-	assert.ok(result.total_cost_usd > 0 && result.duration_ms > 0);
+	assert.ok(result.costUsd > 0 && result.durationMs > 0);
 });
 
 /** The cache after each message of a run, as `tab/chat-tab` folds them, at the message's index in time. */
@@ -225,7 +225,7 @@ function cacheStates(messages) {
 	return messages
 		.filter((m) => m.subtype !== "probe")
 		.map((message, at) => {
-			cache = cacheAfter(cache, message, at * 1000);
+			cache = cacheAfter(cache, message, at * 1000, claudeSignal(message));
 			return { message, cache, at };
 		});
 }
@@ -283,7 +283,7 @@ function applySteps(messages, prompt) {
 		addBlock(closeGroup(model, null).model, kind === "text" ? { kind, text, streaming: false } : { kind, text, streaming: false, startedAt: null, endedAt: null }, now).model;
 	for (const message of messages.filter((m) => m.subtype !== "probe")) {
 		now += 100;
-		const step = reduceStream(state, message);
+		const step = reduceStream(state, message, claudeSignal(message));
 		state = step.state;
 		for (const change of step.changes) {
 			if (change.type === "text-done") model = block("text", change.text);

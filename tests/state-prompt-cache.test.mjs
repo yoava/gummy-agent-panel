@@ -80,10 +80,18 @@ test("PRD-005.R11: the cache shows as refreshing, with no countdown, while a mai
 	assert.equal(view.expiresAt, T0 + 3 * MIN + 5000 + 60 * MIN, "restarted when the response reported");
 });
 
+test("ADR-020: a turn's end settles the refreshing state from the agent's signal, with or without a message; a result without the signal does not", () => {
+	const streaming = cacheAfter(cacheAfter(emptyCache(), assistant(usage(0, 2000, 0)), T0), event("message_start"), T0 + MIN);
+	const end = { kind: "turnEnd", outcome: { sessionId: null, failed: false } };
+	assert.equal(cacheAfter(streaming, null, T0 + MIN, end).refreshing, false);
+	assert.equal(cacheAfter(streaming, { type: "result", subtype: "success" }, T0 + MIN, null), streaming);
+});
+
 test("PRD-005.R11: a turn that ends without message_stop, or a result, settles the refreshing state", () => {
 	let cache = cacheAfter(emptyCache(), assistant(usage(0, 2000, 0)), T0);
 	cache = cacheAfter(cache, event("message_start"), T0 + MIN);
-	assert.equal(cacheView(cacheAfter(cache, { type: "result", subtype: "success" }, T0 + MIN), T0 + MIN).state, "warm");
+	const result = { type: "result", subtype: "success" };
+	assert.equal(cacheView(cacheAfter(cache, result, T0 + MIN, { kind: "turnEnd", outcome: { sessionId: null, failed: false } }), T0 + MIN).state, "warm");
 	assert.equal(cacheView(cacheIdle(cache), T0 + MIN).state, "warm");
 	assert.equal(cacheIdle(emptyCache()).refreshing, false);
 });

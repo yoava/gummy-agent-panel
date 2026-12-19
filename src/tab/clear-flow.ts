@@ -2,10 +2,11 @@ import type { PendingImage } from "../attachments";
 import type { SendContext } from "../context-format";
 import type { StoredConversation, StoredMessage } from "../history";
 import type { ClearGate } from "../session";
+import type { AgentSignal } from "../protocol/agent-client";
 import type { ContextUsage, StreamMessage } from "../protocol/types";
 import { clearDue, clearRecord } from "../state/boundary-records";
 import {
-	classify,
+	clearSignal,
 	idleClear,
 	idleHold,
 	idleUndo,
@@ -535,13 +536,13 @@ export class ClearFlow implements ClearGate {
 		}
 	}
 
-	message(generation: number, msg: StreamMessage): "consume" | "pass" {
+	message(generation: number, msg: StreamMessage | null, agentSignal: AgentSignal | null): "consume" | "pass" {
 		// Stop and clear reads the tasks' messages and consumes none of them.
-		if (this.stopState.phase !== "idle") {
+		if (msg && this.stopState.phase !== "idle") {
 			const task = taskSignal(msg);
 			if (task) this.dispatchStop({ type: "message", generation, signal: task });
 		}
-		const signal = classify(msg);
+		const signal = clearSignal(agentSignal);
 		if (!signal) return "pass";
 		return this.dispatch({ type: "message", generation, message: signal, at: this.now(), inForce: this.session?.effective }) ? "consume" : "pass";
 	}
@@ -784,8 +785,8 @@ export class ClearFlow implements ClearGate {
 		if (!sessionId) return;
 		const failed = () => this.dispatchUndo({ type: "failed", run });
 		const gate: ClearGate = {
-			message: (_generation, msg) => {
-				if (undoFailure(msg)) failed();
+			message: (_generation, _msg, signal) => {
+				if (undoFailure(signal)) failed();
 				// Nothing the CLI says reaches the tab before it is the tab's.
 				return "consume";
 			},

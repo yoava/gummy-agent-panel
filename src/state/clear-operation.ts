@@ -1,12 +1,12 @@
 /**
  * The in-process `/clear` as a state machine (DES-002 Clear transaction):
  * events in, actions out, nothing else. `tab/clear-flow` feeds it the CLI's
- * messages, its exits and its timers, and carries out the actions. An event
+ * signals, its exits and its timers, and carries out the actions. An event
  * of another process generation, or of a timer that is no longer the armed
  * one, changes nothing. Tested in plain Node (tests/state-clear-operation.test.mjs).
  */
 
-import { isLocalCommandOutput, type StreamMessage, type UserMessage } from "../protocol/types";
+import type { AgentSignal } from "../protocol/agent-client";
 import { isSessionId } from "./session-id";
 import { resolvedId } from "../models";
 
@@ -42,40 +42,31 @@ export function lostPicks(target: Effective, reported: Effective, resolved: Reco
 	return lost.permissionMode || lost.model ? lost : null;
 }
 
-/** A stream message as the clear reads it; null when it concerns the clear in no way. */
+/** The agent's signal as the clear reads it; null when it concerns the clear in no way. */
 export type ClearSignal =
 	| { kind: "reset" }
 	| { kind: "init"; sessionId: string | undefined; model?: string; permissionMode?: string }
 	| { kind: "result"; sessionId?: string; numTurns?: number }
-	/** The CLI reports its permission mode (`system/status`). */
+	/** The agent reports its permission mode (Claude Code: `system/status`). */
 	| { kind: "status"; permissionMode: string }
 	| { kind: "activity" };
 
-export function classify(message: StreamMessage | null | undefined): ClearSignal | null {
-	if (!message || typeof message !== "object") return null;
-	const raw = message as Record<string, unknown>;
-	switch (raw.type) {
-		case "conversation_reset":
-			return raw.trigger === "clear" ? { kind: "reset" } : null;
-		case "system": {
-			if (raw.subtype === "status") return typeof raw.permissionMode === "string" ? { kind: "status", permissionMode: raw.permissionMode } : null;
-			if (raw.subtype !== "init") return null;
-			const signal: ClearSignal = { kind: "init", sessionId: typeof raw.session_id === "string" ? raw.session_id : undefined };
-			if (typeof raw.model === "string") signal.model = raw.model;
-			if (typeof raw.permissionMode === "string") signal.permissionMode = raw.permissionMode;
-			return signal;
+/** The client's signal (ADR-020) as the clear reads it: readiness is the new session's init, a turn's end its result. */
+export function clearSignal(signal: AgentSignal | null): ClearSignal | null {
+	switch (signal?.kind) {
+		case "reset":
+		case "activity":
+			return { kind: signal.kind };
+		case "ready": {
+			const { sessionId, model, permissionMode } = signal.ready;
+			return { kind: "init", sessionId, ...(model ? { model } : {}), ...(permissionMode ? { permissionMode } : {}) };
 		}
-		case "result": {
-			const signal: ClearSignal = { kind: "result" };
-			if (typeof raw.session_id === "string") signal.sessionId = raw.session_id;
-			if (typeof raw.num_turns === "number") signal.numTurns = raw.num_turns;
-			return signal;
+		case "turnEnd": {
+			const { sessionId, numTurns } = signal.outcome;
+			return { kind: "result", ...(sessionId ? { sessionId } : {}), ...(numTurns !== undefined ? { numTurns } : {}) };
 		}
-		case "assistant":
-		case "stream_event":
-			return { kind: "activity" };
-		case "user":
-			return isLocalCommandOutput(raw as unknown as UserMessage) ? null : { kind: "activity" };
+		case "status":
+			return signal.permissionMode ? { kind: "status", permissionMode: signal.permissionMode } : null;
 		default:
 			return null;
 	}
@@ -317,11 +308,9 @@ function resume(state: ClearState, at: number, before: ClearAction[]): Step {
 /** How long the CLI an Undo started has to answer, counted from the start. */
 export const UNDO_MS = 15_000;
 
-/** Whether the CLI an Undo started says something that ends the Undo: an error result (an id it does not hold, V1). */
-export function undoFailure(message: StreamMessage | null | undefined): boolean {
-	if (!message || typeof message !== "object") return false;
-	const raw = message as Record<string, unknown>;
-	return raw.type === "result" && (raw.is_error === true || (typeof raw.subtype === "string" && raw.subtype !== "success"));
+/** Whether the CLI an Undo started says something that ends the Undo: a turn's end that failed or fell short of success (an id it does not hold, V1). */
+export function undoFailure(signal: AgentSignal | null): boolean {
+	return signal?.kind === "turnEnd" && (signal.outcome.failed || signal.outcome.unfinished === true);
 }
 
 /**

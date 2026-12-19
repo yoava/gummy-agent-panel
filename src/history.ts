@@ -10,6 +10,7 @@ import { displayTitle } from "./conversation-list";
 import { ScanJournal } from "./history-core";
 import { checkStoredMessages, checkStoredTimes, dropNonStringText, readForkBase } from "./history-file";
 import { OncePerId } from "./history-notice";
+import type { AgentKind } from "./protocol/agent-client";
 import { dropUnsafeArgValues, migrateStoredModel, type ChatPermissionMode } from "./settings-core";
 import { fileVersion, isStoredVersion, type ClearRecord, type FreshStartRecord } from "./state/boundary-records";
 import {
@@ -119,6 +120,8 @@ export interface StoredConversation {
 	sessionId: string | null;
 	/** CLI profile of the conversation's session; absent reopens on the default profile. */
 	profileId?: string;
+	/** The agent of that profile (PRD-006.R1); absent is Claude Code. */
+	agent?: AgentKind;
 	title: string;
 	createdAt: number;
 	updatedAt: number;

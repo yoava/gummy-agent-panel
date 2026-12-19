@@ -4,6 +4,13 @@
 
 ### For contributors
 
+- **Agent boundary.** The session drives its CLI only through the
+  `AgentClient` interface (ADR-020): the session, the clear, the view and
+  the stream read readiness and turn ends from the client's typed signals,
+  and a capability an agent lacks is refused before anything spawns.
+  Profiles and conversations store their agent, absent meaning Claude Code,
+  which is never written, so existing files do not change. A profile naming
+  an agent this version does not know is kept as stored and starts nothing.
 - **Priorities.** Codex support (1.1.0) is P1; `make verify` passing on
   macOS is P2.
 - **README lockup in Fraunces.** The README's color and white lockups

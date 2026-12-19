@@ -1,18 +1,19 @@
 /**
- * One stream message reduced to changes of the tab's messages model (DES-003
- * Stream to messages). Pure: `tab/chat-tab` applies the changes, stamps the
- * times, and hands `system/init` and the other system messages to the view.
+ * One stream message and the agent's signal for it (ADR-020) reduced to
+ * changes of the tab's messages model (DES-003 Stream to messages). Pure:
+ * `tab/chat-tab` applies the changes, stamps the times, and hands readiness
+ * to the view.
  * The shapes are read as `src/view.ts` read them before DES-003 slices 7
  * and 9, not as captured from a CLI; the compaction messages are the
  * captured ones (E3, V5).
  */
 
 import { API_IMAGE_MEDIA_TYPES } from "../attachments";
+import type { AgentReady, AgentSignal, TurnOutcome } from "../protocol/agent-client";
 import {
 	isLocalCommandOutput,
 	type AssistantMessage,
 	type BackgroundTask,
-	type ResultMessage,
 	type StreamEventMessage,
 	type StreamMessage,
 	type ToolResultBlock,
@@ -94,9 +95,9 @@ export type StreamChange =
 	/** The CLI compacts the conversation, or says how it went (PRD-001.R37). */
 	| { type: "compaction"; signal: CompactionSignal }
 	/** After the open blocks are finalized: the turn's end. */
-	| { type: "result"; message: ResultMessage }
-	| { type: "init"; message: StreamMessage }
-	| { type: "system"; subtype: string | undefined; message: Record<string, unknown> };
+	| { type: "result"; outcome: TurnOutcome }
+	/** The agent reported its session. */
+	| { type: "init"; ready: AgentReady };
 
 export interface StreamStep {
 	state: StreamState;
@@ -116,21 +117,39 @@ export function finishStream(state: StreamState): StreamStep {
 	return { state: STREAM_IDLE, changes: finalize(state) };
 }
 
-/** Reduce one message from the CLI. */
-export function reduceStream(state: StreamState, message: StreamMessage): StreamStep {
+/**
+ * Reduce one message from the agent (null: a signal alone), then its signal:
+ * readiness becomes `init`; a turn's end finalizes the open blocks, then
+ * becomes `result`.
+ */
+export function reduceStream(state: StreamState, message: StreamMessage | null, signal: AgentSignal | null): StreamStep {
+	const step = message ? reduceMessage(state, message) : { state, changes: [] };
+	if (signal?.kind === "ready") return { state: step.state, changes: [...step.changes, { type: "init", ready: signal.ready }] };
+	if (signal?.kind === "turnEnd")
+		return { state: STREAM_IDLE, changes: [...step.changes, ...finalize(step.state), { type: "result", outcome: signal.outcome }] };
+	return step;
+}
+
+/**
+ * The mode a status signal reports, read beside the changes its message
+ * reduced to: a status the reducer read as compaction is no mode report.
+ * Null when there is none.
+ */
+export function statusMode(changes: readonly StreamChange[], signal: AgentSignal | null): string | null {
+	if (signal?.kind !== "status" || !signal.permissionMode) return null;
+	return changes.some((change) => change.type === "compaction") ? null : signal.permissionMode;
+}
+
+/** The transcript changes of one message. */
+function reduceMessage(state: StreamState, message: StreamMessage): StreamStep {
 	switch (message.type) {
 		case "system": {
 			const subtype = (message as { subtype?: unknown }).subtype;
-			if (subtype === "init") return { state, changes: [{ type: "init", message }] };
 			const fields = message as Record<string, unknown>;
 			const compaction = compactionSignal(fields);
 			if (compaction) return { state, changes: [{ type: "compaction", signal: compaction }] };
 			const event = taskEvent(subtype, fields);
-			if (event) return { state, changes: event === "skip" ? [] : [{ type: "task", event }] };
-			return {
-				state,
-				changes: [{ type: "system", subtype: typeof subtype === "string" ? subtype : undefined, message: fields }],
-			};
+			return { state, changes: event && event !== "skip" ? [{ type: "task", event }] : [] };
 		}
 		case "stream_event": {
 			const event = message as StreamEventMessage;
@@ -154,11 +173,6 @@ export function reduceStream(state: StreamState, message: StreamMessage): Stream
 			if (parent) return { state, changes: hasResults(user) ? [{ type: "tool-results", parent, results: toolOutcomes(user) }] : [] };
 			return userMessage(state, user);
 		}
-		case "result":
-			return {
-				state: STREAM_IDLE,
-				changes: [...finalize(state), { type: "result", message: message as ResultMessage }],
-			};
 		default:
 			// Rate limits, hooks, thinking token counts, …
 			return { state, changes: [] };

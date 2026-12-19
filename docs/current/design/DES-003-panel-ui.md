@@ -357,13 +357,13 @@ Conversation column (`ui/conversation-column`):
 
 #### Stream to messages
 
-`state/stream` reduces each message to changes in the tab's messages model; `tab/chat-tab` applies them and fires `items` or `item:<id>`. Messages carrying `parent_tool_use_id` are subagent traffic.
+`state/stream` reduces each message, then the client's signal for it (DES-002 Agent boundary), to changes in the tab's messages model; `tab/chat-tab` applies them and fires `items` or `item:<id>`. Readiness and a turn's end come from the signal (`ready`, `turnEnd`), never from the message's shape, and may come with no message. Messages carrying `parent_tool_use_id` are subagent traffic.
 
 | Message | Effect |
 | --- | --- |
-| `system/init` | Model segment label; mode noted (DES-004); alias resolution learned; `slash_commands` fallback; session id and model saved (DES-005) |
+| `system/init` (signal `ready`) | Model segment label; mode noted (DES-004); alias resolution learned; `slash_commands` fallback; session id and model saved (DES-005) |
 | `system/task_started`, `background_tasks_changed`, `task_updated`, `task_notification` | Run bar tasks; agent-row totals |
-| `system/status` | `compacting`, or a null status with `compact_result`: the [compaction divider](#compaction-dividers). Otherwise a mode change (DES-004) |
+| `system/status` | `compacting`, or a null status with `compact_result`: the [compaction divider](#compaction-dividers). A reported mode (signal `status`): a mode change (DES-004) |
 | `system/compact_boundary` | The divider's counts, and its record ([compaction dividers](#compaction-dividers)) |
 | `stream_event`, main thread | `content_block_start` opens a text or thinking block; `text_delta` and `thinking_delta` go to `ui/turn.appendDelta`; `content_block_stop` ends the block |
 | `stream_event`, subagent | Ignored |
@@ -372,7 +372,7 @@ Conversation column (`ui/conversation-column`):
 | `user`, main thread | The first echo without a `tool_result` gives the turn's uuid (Branch); `tool_result` blocks settle rows; a message with `isSynthetic: true` is the compaction summary, never the uuid; a replayed `<local-command-stdout>` message (a manual `/compact`, a model change) is neither, so a `/compact` turn has no uuid and no Branch control |
 | `assistant`, main thread, model `<synthetic>`, text "Compaction canceled." or "Error: No messages to compact" | The CLI's compaction notice, not a reply ([compaction dividers](#compaction-dividers)) |
 | `user`, subagent | The thread's rows settle; the subagent's prompt (no `tool_result`) is ignored |
-| `result` | Open blocks finalized; turn closed; usage (DES-007); turn record (DES-004); context lookup (DES-007) |
+| `result` (signal `turnEnd`) | Open blocks finalized; turn closed; usage (DES-007); turn record (DES-004); context lookup (DES-007) |
 | any other type | Ignored |
 
 - A finalized text block is rendered from the `assistant` message's complete text through `ui/markdown`; if rendering rejects, the plain text stays; empty text removes the block.

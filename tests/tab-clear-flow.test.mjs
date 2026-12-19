@@ -6,6 +6,10 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const { ClearFlow } = await import("./.build/tab/clear-flow.mjs");
+const { claudeSignal } = await import("./.build/protocol/client.mjs");
+
+/** A Claude Code message reaches a gate with the client's signal for it, as the session hands it on (ADR-020). */
+const deliver = (gate, generation, msg) => gate.message(generation, msg, claudeSignal(msg));
 
 const OLD = "0f8b6a2c-1d3e-4f5a-9b7c-8d6e5f4a3b2c";
 const NEW = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -201,26 +205,45 @@ test("PRD-001.R38: the reset, the new session and the zero result complete the c
 	const { flow, log, conversation } = rig();
 	flow.request();
 	const held = flow.held();
-	assert.equal(flow.message(G, RESET), "consume");
+	assert.equal(deliver(flow, G, RESET), "consume");
 	assert.deepEqual(log, ["write"]);
 	// The init reaches the session too.
-	assert.equal(flow.message(G, initOf(NEW)), "pass");
+	assert.equal(deliver(flow, G, initOf(NEW)), "pass");
 	assert.deepEqual(log.slice(1), [`recordSession ${NEW}`, "record user", "record clear", `cleared ${NEW}`, "onCleared"]);
 	assert.deepEqual(conversation.messages.at(-1), { kind: "clear", at: 1000, sessionId: OLD });
 	assert.equal(conversation.sessionId, NEW);
-	assert.equal(flow.message(G, RESULT), "consume");
+	assert.equal(deliver(flow, G, RESULT), "consume");
 	assert.equal(flow.open, false);
 	await held;
 	assert.equal(flow.held(), null);
 	// A later result is a turn's.
-	assert.equal(flow.message(G, RESULT), "pass");
+	assert.equal(deliver(flow, G, RESULT), "pass");
+});
+
+test("ADR-020: the clear reads the agent's signals, whatever the message's shape, or none", async () => {
+	const { flow, log, conversation } = rig();
+	flow.request();
+	const held = flow.held();
+	assert.equal(flow.message(G, null, { kind: "reset" }), "consume");
+	assert.equal(flow.message(G, { type: "thread/started" }, { kind: "ready", ready: { sessionId: NEW } }), "pass");
+	assert.equal(conversation.sessionId, NEW);
+	assert.equal(flow.message(G, null, { kind: "turnEnd", outcome: { sessionId: null, numTurns: 0, failed: false } }), "consume");
+	assert.equal(flow.open, false);
+	await held;
+	assert.deepEqual(log.slice(0, 2), ["write", `recordSession ${NEW}`]);
+	// A Claude-shaped message with no signal is nothing the clear reads.
+	const other = rig();
+	other.flow.request();
+	assert.equal(other.flow.message(G, RESET, null), "pass");
+	assert.equal(other.flow.open, true);
+	other.flow.dispose();
 });
 
 test("PRD-001.R38: the clear is recorded once the committing id is recorded, so the file never holds an unrecorded id", () => {
 	const { flow, log } = rig();
 	flow.request();
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
 	assert.ok(log.indexOf(`recordSession ${NEW}`) < log.indexOf("record clear"));
 });
 
@@ -241,22 +264,22 @@ test("PRD-001.R38: no answer within 15 s of the new session restarts the CLI on 
 	const { flow, log, conversation, advance } = rig();
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
 	advance(15_000);
 	assert.equal(log.at(-1), "restart");
 	assert.equal(conversation.sessionId, NEW);
 	assert.equal(flow.open, false);
 	await held;
 	// The restarted process's answer is nobody's.
-	assert.equal(flow.message(G, RESULT), "pass");
+	assert.equal(deliver(flow, G, RESULT), "pass");
 });
 
 test("PRD-001.R38: the CLI exiting before the new session completes the clear as with none", async () => {
 	const { flow, log, conversation } = rig();
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
+	deliver(flow, G, RESET);
 	flow.closed(G);
 	assert.deepEqual(log.slice(1), ["abandon", "record user", "record clear", "cleared null", "onCleared"]);
 	assert.equal(conversation.sessionId, null);
@@ -267,8 +290,8 @@ test("PRD-001.R38: the CLI exiting after the new session keeps the clear and the
 	const { flow, log, conversation } = rig();
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
 	flow.closed(G);
 	assert.equal(conversation.sessionId, NEW);
 	assert.equal(log.filter((entry) => entry === "record clear").length, 1);
@@ -287,24 +310,24 @@ test("PRD-001.R38: a write no process took ends as an exit would", () => {
 test("ADR-018: messages and exits of another process generation are ignored, and a crash respawn does not touch a finished clear", () => {
 	const { flow, log } = rig();
 	flow.request();
-	assert.equal(flow.message(G + 1, RESET), "pass");
-	assert.equal(flow.message(G - 1, initOf(NEW)), "pass");
+	assert.equal(deliver(flow, G + 1, RESET), "pass");
+	assert.equal(deliver(flow, G - 1, initOf(NEW)), "pass");
 	flow.closed(G + 1);
 	assert.equal(flow.open, true);
 	flow.closed(G);
 	assert.equal(flow.open, false);
 	const before = log.length;
-	assert.equal(flow.message(G + 1, RESET), "pass");
-	assert.equal(flow.message(G + 1, initOf(NEW)), "pass");
-	assert.equal(flow.message(G + 1, RESULT), "pass");
+	assert.equal(deliver(flow, G + 1, RESET), "pass");
+	assert.equal(deliver(flow, G + 1, initOf(NEW)), "pass");
+	assert.equal(deliver(flow, G + 1, RESULT), "pass");
 	assert.equal(log.length, before);
 });
 
 test("PRD-001.R38: an init with the old or an invalid id is not the new session", () => {
 	const { flow, log } = rig();
 	flow.request();
-	flow.message(G, RESET);
-	for (const id of [OLD, "--resume", undefined]) assert.equal(flow.message(G, initOf(id)), "pass");
+	deliver(flow, G, RESET);
+	for (const id of [OLD, "--resume", undefined]) assert.equal(deliver(flow, G, initOf(id)), "pass");
 	assert.deepEqual(log, ["write"]);
 	assert.equal(flow.open, true);
 });
@@ -313,11 +336,11 @@ test("PRD-001.R38: a turn of the CLI's own before the reset is its turn, and the
 	const { flow, log, advance } = rig();
 	flow.request();
 	advance(5_000);
-	assert.equal(flow.message(G, { type: "assistant", message: { role: "assistant", content: [] } }), "pass");
+	assert.equal(deliver(flow, G, { type: "assistant", message: { role: "assistant", content: [] } }), "pass");
 	advance(60_000);
 	assert.deepEqual(log, ["write"]);
 	// Its result is the turn's, not the clear's.
-	assert.equal(flow.message(G, RESULT), "pass");
+	assert.equal(deliver(flow, G, RESULT), "pass");
 	advance(9_999);
 	assert.equal(flow.open, true);
 	advance(1);
@@ -381,9 +404,9 @@ test("PRD-001.R38: the turn ending writes /clear after the result's handler, and
 	assert.deepEqual(log, ["write"]);
 	assert.equal(flow.heldView().clear, null);
 	assert.deepEqual(hold.delivered, [], "held behind the clear until it completes");
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	await settle();
 	assert.deepEqual(hold.delivered, ["first", "second", "third"], "each distinct send, in order, none dropped");
 	assert.equal(conversation.sessionId, NEW);
@@ -478,8 +501,8 @@ test("PRD-001.R38: a held /clear with nothing to clear records nothing and the m
 	assert.deepEqual(hold.delivered, ["after"]);
 });
 
-test("PRD-001.R38: a held /clear that meets a restore is not written, and it and the messages behind it go back to the tab, never into the old context", async () => {
-	for (const block of ["restore"]) {
+test("PRD-001.R38, ADR-020: a held /clear that meets a restore, or an agent without clear, is not written, and it and the messages behind it go back to the tab, never into the old context", async () => {
+	for (const block of ["restore", "unsupported"]) {
 		const { flow, log, hold } = rig();
 		hold.block = block;
 		flow.holdClear("/clear");
@@ -503,9 +526,9 @@ test("PRD-001.R38: a /clear replayed from the held messages that meets a restore
 	flow.hold("/clear", [], null);
 	flow.hold("tail", [], null);
 	flow.hold("tail 2", [], null);
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	await settle();
 	assert.deepEqual(log.filter((entry) => entry.startsWith("declined")), ["declined restore /clear [tail,tail 2]"]);
 	assert.deepEqual(hold.delivered, ["/clear"]);
@@ -520,9 +543,9 @@ test("PRD-001.R38: messages sent while a clear is open are held and go, in order
 	flow.hold("y", [], null);
 	await settle();
 	assert.deepEqual(hold.delivered, []);
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	await settle();
 	assert.deepEqual(hold.delivered, ["x", "y"]);
 });
@@ -570,9 +593,9 @@ test("PRD-001.R38: a /clear held behind a clear stays held behind it, with the m
 	assert.deepEqual(log.filter((entry) => entry === "write"), ["write"]);
 	assert.deepEqual(hold.delivered, ["/clear"], "behind still held until the clear completes");
 	assert.deepEqual(texts(flow), ["behind"]);
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	await settle();
 	assert.deepEqual(hold.delivered, ["/clear", "behind"], "behind goes exactly once");
 	assert.deepEqual(texts(flow), []);
@@ -587,9 +610,9 @@ test("PRD-001.R38: a /clear replayed from the held messages that writes at once 
 	assert.deepEqual(log, ["deliver /clear", "write"]);
 	assert.deepEqual(hold.delivered, ["/clear"]);
 	assert.deepEqual(texts(flow), ["behind"]);
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	await settle();
 	assert.deepEqual(hold.delivered, ["/clear", "behind"]);
 });
@@ -633,9 +656,9 @@ test("PRD-001.R38: a host call that throws when the held /clear fires cannot str
 			flow.turnChanged(false);
 			await settle();
 			hold.throwIn.clear();
-			flow.message(G, RESET);
-			flow.message(G, initOf(NEW));
-			flow.message(G, RESULT);
+			deliver(flow, G, RESET);
+			deliver(flow, G, initOf(NEW));
+			deliver(flow, G, RESULT);
 			await settle();
 			if (where !== "declined") assert.deepEqual(hold.delivered, ["a", "b"], where);
 			else assert.deepEqual(hold.delivered, [], "declined sends none; the tab has them back");
@@ -887,9 +910,9 @@ test("PRD-001.R38: a new session that lost the mode or model sets them again and
 	const { flow, log, answer } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	assert.equal(flow.message(G, RESULT), "consume");
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	assert.equal(deliver(flow, G, RESULT), "consume");
 	assert.equal(log.at(-1), PICKS);
 	assert.equal(flow.open, true);
 	let released = false;
@@ -907,9 +930,9 @@ test("PRD-001.R38: a new session that kept the mode and model sets nothing again
 	const { flow, log } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW, { permissionMode: "acceptEdits", model: "claude-sonnet-5" }));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW, { permissionMode: "acceptEdits", model: "claude-sonnet-5" }));
+	deliver(flow, G, RESULT);
 	await held;
 	assert.equal(log.some((entry) => entry.startsWith("reapply")), false);
 });
@@ -918,9 +941,9 @@ test("PRD-001.R38: a refused set-again restarts the CLI resuming the new session
 	const { flow, log, answer, conversation } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	deliver(flow, G, RESULT);
 	answer().reject(new Error("Refused model"));
 	await held;
 	assert.equal(log.at(-1), "restart");
@@ -932,9 +955,9 @@ test("PRD-001.R38: no answer to the set-again within 15 s restarts the CLI resum
 	const { flow, log, advance, conversation } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	deliver(flow, G, RESULT);
 	advance(14_999);
 	assert.equal(flow.open, true);
 	advance(1);
@@ -948,9 +971,9 @@ test("PRD-001.R38: a set-again answered after the restart is ignored", async () 
 	const { flow, log, advance, answer } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	deliver(flow, G, RESULT);
 	advance(15_000);
 	await held;
 	const before = log.length;
@@ -1077,10 +1100,10 @@ test("PRD-001.R38: a pick accepted after the new session started, with a CLI tha
 	const { flow, log } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW, HELD));
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW, HELD));
 	flow.picked(G, { permissionMode: "plan" });
-	flow.message(G, RESULT);
+	deliver(flow, G, RESULT);
 	await held;
 	assert.equal(log.some((entry) => entry.startsWith("reapply")), false);
 });
@@ -1089,9 +1112,9 @@ test("PRD-001.R38: a pick accepted while the picks are set again is what the tab
 	const { flow, log, answer } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	deliver(flow, G, RESULT);
 	flow.picked(G, { permissionMode: "plan" });
 	answer().resolve();
 	await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1106,9 +1129,9 @@ test("PRD-001.R38: a set-again that took leaves the mode to a pick still waiting
 	const { flow, log, flags, answer } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	deliver(flow, G, RESULT);
 	flags.picking = true;
 	answer().resolve();
 	await held;
@@ -1121,9 +1144,9 @@ test("PRD-001.R38: when the clear ends the tab is told the mode the CLI runs, un
 		flags.picking = picking;
 		flow.request();
 		const held = flow.held();
-		flow.message(G, RESET);
-		flow.message(G, LOST_INIT);
-		flow.message(G, RESULT);
+		deliver(flow, G, RESET);
+		deliver(flow, G, LOST_INIT);
+		deliver(flow, G, RESULT);
 		answer().resolve();
 		await held;
 		assert.deepEqual(shown, picking ? [] : [HELD]);
@@ -1134,9 +1157,9 @@ test("PRD-001.R38: a clear that restarted the CLI leaves the mode to the replace
 	const { flow, shown, answer } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	deliver(flow, G, RESULT);
 	answer().reject(new Error("Refused"));
 	await held;
 	assert.deepEqual(shown, []);
@@ -1146,9 +1169,9 @@ test("PRD-001.R38: a Default model pick during the set-again is sent as Default,
 	const { flow, sentValues, answer } = rig({ effective: HELD });
 	flow.request();
 	const held = flow.held();
-	flow.message(G, RESET);
-	flow.message(G, LOST_INIT);
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, LOST_INIT);
+	deliver(flow, G, RESULT);
 	flow.picked(G, { model: undefined });
 	answer().resolve();
 	await new Promise((resolve) => setTimeout(resolve, 0));
@@ -1163,19 +1186,19 @@ test("PRD-001.R38: the flow tells the view when the reset has come", () => {
 	assert.equal(flow.resetSeen, false);
 	flow.request();
 	assert.equal(flow.resetSeen, false, "committing, the CLI's own turn may still report");
-	flow.message(G, RESET);
+	deliver(flow, G, RESET);
 	assert.equal(flow.resetSeen, true);
-	flow.message(G, initOf(NEW, HELD));
-	flow.message(G, RESULT);
+	deliver(flow, G, initOf(NEW, HELD));
+	deliver(flow, G, RESULT);
 	assert.equal(flow.resetSeen, false);
 });
 
 test("PRD-001.R38: a new session that reports no mode while one is kept has it set again", async () => {
 	const { flow, log, answer } = rig({ effective: { permissionMode: "plan" } });
 	flow.request();
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	assert.equal(log.at(-1), 'reapply {"permissionMode":"plan"}');
 	answer().resolve();
 });
@@ -1183,10 +1206,10 @@ test("PRD-001.R38: a new session that reports no mode while one is kept has it s
 test("PRD-001.R38: a mode status during the wait for the answer that is not the kept one is set again", async () => {
 	const { flow, log } = rig({ effective: HELD });
 	flow.request();
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW, HELD));
-	assert.equal(flow.message(G, { type: "system", subtype: "status", permissionMode: "default" }), "pass");
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW, HELD));
+	assert.equal(deliver(flow, G, { type: "system", subtype: "status", permissionMode: "default" }), "pass");
+	deliver(flow, G, RESULT);
 	assert.equal(log.at(-1), 'reapply {"permissionMode":"acceptEdits"}');
 });
 
@@ -1265,7 +1288,7 @@ test("PRD-001.R38: an error reply, a CLI that did not start, an error result and
 	const cases = {
 		"error reply": (r) => r.undoer.probed.reject(new Error("no")),
 		"not started": () => {},
-		"error result": (r) => r.undoer.gate.message(9, { type: "result", subtype: "error_during_execution", is_error: true }),
+		"error result": (r) => deliver(r.undoer.gate, 9, { type: "result", subtype: "error_during_execution", is_error: true }),
 		exit: (r) => r.undoer.gate.closed(9),
 	};
 	for (const [name, act] of Object.entries(cases)) {
@@ -1547,8 +1570,8 @@ test("PRD-001.R38: a callback that throws cannot strand the hold:the sends are r
 
 test("PRD-001.R38: the Undo's CLI messages never reach the tab", async () => {
 	const { undoer } = await started();
-	assert.equal(undoer.gate.message(9, { type: "assistant", message: { content: [] } }), "consume");
-	assert.equal(undoer.gate.message(9, { type: "system", subtype: "init" }), "consume");
+	assert.equal(deliver(undoer.gate, 9, { type: "assistant", message: { content: [] } }), "consume");
+	assert.equal(deliver(undoer.gate, 9, { type: "system", subtype: "init" }), "consume");
 });
 
 // --- Stop and clear (PRD-001.R38, DES-002 Stop and clear) --------------------------------
@@ -1576,11 +1599,11 @@ test("PRD-001.R38: Stop and clear denies the cards, stops each task, then interr
 	assert.equal(flow.stopping, true);
 	assert.equal(flow.blocked(), true);
 	// A stop reply is no proof: nothing is written until the reports and the turn's end come.
-	flow.message(G, ended("a"));
+	deliver(flow, G, ended("a"));
 	flow.turnChanged(false);
 	await settle();
 	assert.equal(writes(log).includes("write"), false);
-	flow.message(G, ended("b"));
+	deliver(flow, G, ended("b"));
 	await settle();
 	assert.deepEqual(writes(log).slice(4), ["write", "deny false"]);
 });
@@ -1588,14 +1611,14 @@ test("PRD-001.R38: Stop and clear denies the cards, stops each task, then interr
 test("PRD-001.R38: the clear completes after Stop and clear and releases the held messages, in order, into the new context", async () => {
 	const { flow, hold, conversation } = stopping();
 	flow.hold("after", [], null);
-	flow.message(G, ended("a"));
-	flow.message(G, ended("b"));
+	deliver(flow, G, ended("a"));
+	deliver(flow, G, ended("b"));
 	flow.turnChanged(false);
 	await settle();
 	assert.deepEqual(hold.delivered, []);
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	await settle();
 	assert.equal(conversation.messages.at(-1).kind, "clear");
 	assert.deepEqual(hold.delivered, ["after"]);
@@ -1604,20 +1627,20 @@ test("PRD-001.R38: the clear completes after Stop and clear and releases the hel
 
 test("PRD-001.R38: a task that starts mid-stop is stopped too and waited for", async () => {
 	const { flow, log } = stopping({ ids: ["a"] });
-	flow.message(G, ended("a"));
-	flow.message(G, taskStarted("late"));
+	deliver(flow, G, ended("a"));
+	deliver(flow, G, taskStarted("late"));
 	flow.turnChanged(false);
 	await settle();
 	assert.ok(log.includes("stopTask late"));
 	assert.equal(log.includes("write"), false);
-	flow.message(G, ended("late"));
+	deliver(flow, G, ended("late"));
 	await settle();
 	assert.equal(log.includes("write"), true);
 });
 
 test("PRD-001.R38: a task whose status is unknown counts as running, so the clear waits and the bound fails it", async () => {
 	const { flow, log, advance } = stopping({ ids: ["a"], turn: false });
-	flow.message(G, updated("a", "paused"));
+	deliver(flow, G, updated("a", "paused"));
 	await settle();
 	assert.equal(log.includes("write"), false);
 	advance(15_000);
@@ -1629,7 +1652,7 @@ test("PRD-001.R38: a task whose status is unknown counts as running, so the clea
 test("PRD-001.R38: an interrupt with no turn running leaves nothing to wait for but the tasks", async () => {
 	const { flow, log } = stopping({ ids: ["a"], turn: false });
 	assert.ok(log.includes("interrupt"));
-	flow.message(G, updated("a", "killed"));
+	deliver(flow, G, updated("a", "killed"));
 	await settle();
 	assert.equal(log.includes("write"), true);
 });
@@ -1655,7 +1678,7 @@ test("PRD-001.R38: the CLI exiting during the stop abandons it: nothing is writt
 	await settle();
 	assert.equal(log.includes("write"), false);
 	assert.equal(log.at(-1), "declined stop-failed /clear []");
-	flow.message(G, ended("a"));
+	deliver(flow, G, ended("a"));
 	await settle();
 	assert.equal(log.includes("write"), false);
 });
@@ -1670,8 +1693,8 @@ test("PRD-001.R38: the tab closing during the stop writes nothing and leaves no 
 	const { flow, log, advance, pending } = stopping();
 	flow.dispose();
 	advance(15_000);
-	flow.message(G, ended("a"));
-	flow.message(G, ended("b"));
+	deliver(flow, G, ended("a"));
+	deliver(flow, G, ended("b"));
 	flow.turnChanged(false);
 	await settle();
 	assert.equal(log.includes("write"), false);
@@ -1697,7 +1720,7 @@ test("PRD-001.R38: a turn that starts mid-stop is interrupted too, and the clear
 	const second = stopping({ turn: false, ids: ["a"] });
 	second.flow.turnChanged(true);
 	assert.equal(second.log.filter((entry) => entry === "interrupt").length, 2);
-	second.flow.message(G, ended("a"));
+	deliver(second.flow, G, ended("a"));
 	await settle();
 	assert.equal(second.log.includes("write"), false);
 	second.flow.turnChanged(false);
@@ -1754,13 +1777,13 @@ test("PRD-001.R38: a held /clear released over a running task and confirmed stop
 	hold.asked(true);
 	await settle();
 	assert.deepEqual(writes(log), ["deny true", "stopTask a", "interrupt"]);
-	flow.message(G, ended("a"));
+	deliver(flow, G, ended("a"));
 	await settle();
 	assert.equal(log.includes("write"), true);
 	assert.deepEqual(hold.delivered, []);
-	flow.message(G, RESET);
-	flow.message(G, initOf(NEW));
-	flow.message(G, RESULT);
+	deliver(flow, G, RESET);
+	deliver(flow, G, initOf(NEW));
+	deliver(flow, G, RESULT);
 	await settle();
 	assert.deepEqual(hold.delivered, ["after"]);
 });
@@ -1774,7 +1797,7 @@ test("PRD-001.R38: a CLI exit that reads as an idle turn never completes the sto
 	for (const lateClose of [false, true]) {
 		const made = stopping({ ids: ["a"] });
 		made.flow.hold("after", [], null);
-		made.flow.message(G, ended("a"));
+		deliver(made.flow, G, ended("a"));
 		exit(made);
 		if (lateClose) made.flow.closed(G);
 		await settle();
@@ -1802,7 +1825,7 @@ test("PRD-001.R38: a process restarted under the stop (another generation) is no
 
 test("PRD-001.R38: a turn that begins between the last report and the clear keeps the stop going, the cards denied", async () => {
 	const { flow, log, hold } = stopping({ ids: ["a"], turn: false });
-	flow.message(G, ended("a"));
+	deliver(flow, G, ended("a"));
 	// The tab's turn state changes with no message the stop reads.
 	hold.turn = true;
 	await settle();
@@ -1817,7 +1840,7 @@ test("PRD-001.R38: a turn that begins between the last report and the clear keep
 
 test("PRD-001.R38: a task the tab holds running at the last look is stopped and waited for, within the same deadline", async () => {
 	const { flow, log, hold, advance } = stopping({ ids: ["a"], turn: false });
-	flow.message(G, ended("a"));
+	deliver(flow, G, ended("a"));
 	hold.tasks = [{ taskId: "a" }, { taskId: "late" }];
 	await settle();
 	assert.ok(log.includes("stopTask late"));
@@ -1829,13 +1852,13 @@ test("PRD-001.R38: a task the tab holds running at the last look is stopped and 
 
 test("PRD-001.R38: task_started and a turn in the same batch as the last terminal status are caught", async () => {
 	const { flow, log } = stopping({ ids: ["a"], turn: false });
-	flow.message(G, ended("a"));
-	flow.message(G, taskStarted("late"));
+	deliver(flow, G, ended("a"));
+	deliver(flow, G, taskStarted("late"));
 	flow.turnChanged(true);
 	await settle();
 	assert.equal(log.includes("write"), false);
 	assert.ok(log.includes("stopTask late"));
-	flow.message(G, ended("late"));
+	deliver(flow, G, ended("late"));
 	flow.turnChanged(false);
 	await settle();
 	assert.equal(log.includes("write"), true);
@@ -1843,7 +1866,7 @@ test("PRD-001.R38: task_started and a turn in the same batch as the last termina
 
 test("PRD-001.R38: the cards stay denied until the clear is sent, never taken again earlier", async () => {
 	const { flow, log } = stopping({ ids: ["a"], turn: false });
-	flow.message(G, ended("a"));
+	deliver(flow, G, ended("a"));
 	assert.equal(log.includes("deny false"), false);
 	await settle();
 	assert.ok(log.indexOf("write") < log.indexOf("deny false"));
@@ -1887,7 +1910,7 @@ test("PRD-001.R38: a host call that throws at the last look, or a clear that thr
 	const looked = stopping({ ids: ["a"], turn: false });
 	looked.flow.hold("after", [], null);
 	looked.hold.throwIn.add("tasks");
-	looked.flow.message(G, ended("a"));
+	deliver(looked.flow, G, ended("a"));
 	await settle();
 	assert.equal(looked.log.includes("write"), false);
 	assert.equal(looked.log.at(-1), "declined stop-failed /clear [after]");
@@ -1895,7 +1918,7 @@ test("PRD-001.R38: a host call that throws at the last look, or a clear that thr
 	const clearing = stopping({ ids: ["a"], turn: false });
 	clearing.flow.hold("after", [], null);
 	clearing.hold.throwIn.add("conversation");
-	clearing.flow.message(G, ended("a"));
+	deliver(clearing.flow, G, ended("a"));
 	await settle();
 	assert.equal(clearing.log.includes("write"), false);
 	assert.ok(clearing.log.includes("declined stop-failed /clear [after]"));
@@ -1918,9 +1941,9 @@ test("PRD-001.R38: a held /clear answered with nothing left to stop takes the pl
 	assert.deepEqual(writes(idle.log), ["write"]);
 	assert.equal(idle.log.includes("deny true"), false);
 	assert.equal(idle.flow.open, true);
-	idle.flow.message(G, RESET);
-	idle.flow.message(G, initOf(NEW));
-	idle.flow.message(G, RESULT);
+	deliver(idle.flow, G, RESET);
+	deliver(idle.flow, G, initOf(NEW));
+	deliver(idle.flow, G, RESULT);
 	await settle();
 	assert.deepEqual(idle.hold.delivered, ["after"]);
 	const busy = rig();
@@ -2030,7 +2053,7 @@ test("PRD-001.R38: a clear that throws after it began is dropped whole: the tab 
 	const { flow, log, hold, advance } = stopping({ ids: ["a"], turn: false });
 	flow.hold("after", [], null);
 	hold.throwIn.add("writeClear");
-	flow.message(G, ended("a"));
+	deliver(flow, G, ended("a"));
 	await settle();
 	assert.ok(log.includes("declined stop-failed /clear [after]"));
 	assert.deepEqual(hold.delivered, []);

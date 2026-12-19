@@ -95,7 +95,8 @@ Obsidian (desktop)
       confirm-modal.ts     the reset dialogs, beside the confirm and rename dialogs and the image viewer
     view.ts              AgentPanelView: the tab list; mounts src/ui/, owns src/tab/
       session.ts                 one conversation's CLI process lifecycle
-        protocol/client.ts       spawn, NDJSON framing, control protocol
+        protocol/agent-client.ts the AgentClient contract and capability set (types only, ADR-020)
+        protocol/client.ts       ClaudeClient: spawn, NDJSON framing, control protocol
           stdio, one JSON object per line
             claude CLI process (cwd = vault root)
       mcp/server.ts, mcp/vault-tools.ts    the obsidian MCP server, fed by mcp_message
@@ -152,12 +153,13 @@ Module names omit `src/` and `.ts`.
 | `context-builder` | 3 | The context block's inputs from Obsidian: the active note (the last focused Markdown view's file, else the active file) and its selection, the active folder (the file explorer's last clicked folder, reset when a note takes focus, else the note's parent), the note's properties and links from `metadataCache`, the vault paths for `@` mentions; it tells the composer when the note or folder changes or a vault item is renamed ([DES-003](DES-003-panel-ui.md#context-block-and-chips)) |
 | `theme-scope` | 3 | The panel's mode: the `is-light` or `is-dark` class on each attached panel root and plugin modal (`themeModal`) from the Theme setting and the main window's mode, and on the settings page's element from the main window's mode alone, with the prompt color class and Custom property on each (`state/prompt-color`), on attach, `css-change` and the plugin's `settings` event, and, as the per-root setup of the panel scope, registers the panel's fonts in each attached root's document (`fonts`); the logic is `state/theme`'s ([ADR-017](../../current/adr/ADR-017-panel-css-and-forced-theme.md)) |
 | `fonts` | 3 | The panel's Geist and Geist Mono faces, bundled as `data:` URLs from the two `@fontsource-variable` packages' latin files and registered in each document that shows a panel root: `watchFonts(root)` on attach and window migration (called by `theme-scope`'s `attach`), `disposeFonts(doc)` when a pop-out closes, `disposeAllFonts()` on unload; the logic is `state/fonts`' ([ADR-017](../../current/adr/ADR-017-panel-css-and-forced-theme.md)) |
-| `session` | 2 | One conversation's CLI process lifecycle: lazy spawn, resume, respawn for spawn-time options, busy state, fork and rewind-on-start |
-| `protocol/client` | 2 | Spawn the CLI, frame NDJSON, run the control protocol in both directions; `cliSpawnSpec` |
+| `session` | 2 | One conversation's CLI process lifecycle: lazy spawn, resume, respawn for spawn-time options, busy state, fork and rewind-on-start; drives its process only through `AgentClient` |
+| `protocol/client` | 2 | `ClaudeClient`, Claude Code's `AgentClient`: spawn the CLI, frame NDJSON, run the control protocol in both directions; `cliSpawnSpec` |
 | `cli` | 2 | Find the `claude` executable |
 | `cli-args` | 2 | A profile's launch arguments and the refusals that guard them |
 | `bash` | 2 | The `!` shell escape: invocation shape, run, format |
-| `protocol/types` | 1 | Original wire-protocol types; `isCliId`, the id grammar: a session or message id is sent only as a lowercase UUID (ADR-018 Decision 1) |
+| `protocol/agent-client` | types only | The session-facing contract of an agent process (`AgentClient`: readiness, turn outcome and approval decisions typed) and its capability set (ADR-020) |
+| `protocol/types` | 1 | Original wire-protocol types; `isCliId`, the id grammar: a session or message id is sent only as a lowercase UUID (ADR-018 Decision 1); `AGENT_CAPABILITIES`, each agent's capabilities (ADR-020) |
 | `json` | 1 | Shared JSON guards: `isJsonObject`; `asJsonObject`, the object or a fresh empty one |
 | `settings-core` | 1 | Settings model, defaults, validation, migration, sync-unit split, profile helpers |
 | `models` | 1 | Model picker entries, labels and effort levels learned from the CLI |

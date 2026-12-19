@@ -22,6 +22,7 @@ import { conversationCost, parseCliCommands } from "./commands";
 import { costNote, decideForkBase, sessionTotal } from "./state/fork-base";
 import { UNDO_FAILED } from "./state/clear-divider";
 import { latestClearId } from "./state/segments";
+import { statusMode } from "./state/stream";
 import {
 	defaultProfile,
 	keptProfileNotice,
@@ -31,7 +32,7 @@ import {
 	reopenPicks,
 	type MenuMode,
 } from "./settings";
-import { DEFAULT_SETTINGS, isSafeArgValue, launchSignature, promptLayout, safeCliModels, THEME_CHOICES, THEME_LABELS } from "./settings-core";
+import { DEFAULT_SETTINGS, isSafeArgValue, launchSignature, profileAgent, promptLayout, recordedAgent, safeCliModels, THEME_CHOICES, THEME_LABELS } from "./settings-core";
 import { OBSIDIAN_MCP_SERVER } from "./tool-labels";
 import { McpServer } from "./mcp/server";
 import { createVaultTools } from "./mcp/vault-tools";
@@ -39,6 +40,7 @@ import { SessionChangesModal } from "./diffview";
 import { AGENT_ICON } from "./state/agent-icon";
 import { loadLocalRecord, loadLocalValue } from "./local-store";
 import type { UsageClient } from "./usage-core";
+import type { AgentReady, AgentSignal } from "./protocol/agent-client";
 import type { StreamMessage } from "./protocol/types";
 import type AgentPanelPlugin from "./main";
 import { ContextBuilder } from "./context-builder";
@@ -754,7 +756,7 @@ export class AgentPanelView extends ItemView {
 				conversation: () => tab.conversation,
 				save: (conversation) => this.plugin.history.queueSave(conversation),
 				events: {
-					onStreamMessage: (msg) => this.handleStreamMessage(tab, msg),
+					onStreamMessage: (msg, signal) => this.handleStreamMessage(tab, msg, signal),
 					onPermissionRequest: (req) => flow.request(req),
 					onPermissionCancelled: (id) => flow.cancelled(id),
 					onBusyChanged: (busy, ended) => this.setTabBusy(tab, busy, ended),
@@ -1490,7 +1492,7 @@ export class AgentPanelView extends ItemView {
 	 * rather than spawning: usage is never worth starting a CLI process for.
 	 */
 	liveUsageClient(): UsageClient | null {
-		const running = (tab: PanelTab | null) => tab?.link.session?.liveClient ?? null;
+		const running = (tab: PanelTab | null) => tab?.link.session?.usageClient ?? null;
 		return running(this.active) ?? this.tabs.map(running).find(Boolean) ?? null;
 	}
 
@@ -1587,6 +1589,7 @@ export class AgentPanelView extends ItemView {
 	private newConversationFields(tab: PanelTab): NewConversationFields {
 		return {
 			profileId: this.tabProfileId(tab),
+			agent: recordedAgent(tab.link.agent),
 			// "" is Default, so a reopen does not take the tab's last pick.
 			model: tab.chat.status.model,
 			effort: tab.chat.status.effort,
@@ -1601,27 +1604,21 @@ export class AgentPanelView extends ItemView {
 	// -----------------------------------------------------------------------
 
 	/**
-	 * One message from the tab's CLI: `tab/chat-tab` applies it to the
-	 * messages model (DES-003 Stream to messages); `system/init` and the
-	 * mode a `system/status` reports come back here.
+	 * One message from the tab's CLI, with the client's signal for it
+	 * (ADR-020): `tab/chat-tab` applies it to the messages model (DES-003
+	 * Stream to messages); readiness and a reported mode come back here.
 	 */
-	private handleStreamMessage(tab: PanelTab, msg: StreamMessage): void {
-		for (const change of tab.chat.applyStream(msg)) {
-			if (change.type === "init") this.noteInit(tab, change.message);
-			// Sent on mode changes too, e.g. when an approved plan leaves plan mode.
-			// Not once the reset came: it may be the session losing the mode, and must not become the launch config.
-			else if (change.type === "system" && change.subtype === "status" && !tab.clear.resetSeen) tab.link.noteCliMode(change.message.permissionMode, true);
-		}
+	private handleStreamMessage(tab: PanelTab, msg: StreamMessage | null, signal: AgentSignal | null): void {
+		const changes = tab.chat.applyStream(msg, signal);
+		for (const change of changes) if (change.type === "init") this.noteInit(tab, change.ready);
+		// Sent on mode changes too, e.g. when an approved plan leaves plan mode; a compaction status is none.
+		// Not once the reset came: it may be the session losing the mode, and must not become the launch config.
+		const mode = statusMode(changes, signal);
+		if (mode !== null && !tab.clear.resetSeen) tab.link.noteCliMode(mode, true);
 	}
 
-	/** `system/init` (DES-002): the model segment's label, the mode, the alias resolution, the command names, the session saved. */
-	private noteInit(tab: PanelTab, msg: StreamMessage): void {
-		const init = msg as {
-			model?: string;
-			session_id?: string;
-			slash_commands?: string[];
-			permissionMode?: string;
-		};
+	/** The agent's readiness (DES-002): the model segment's label, the mode, the alias resolution, the command names, the session saved. */
+	private noteInit(tab: PanelTab, init: AgentReady): void {
 		// An open clear judges the new session's picks first and shows the ones it keeps (PRD-001.R38).
 		const clearing = tab.clear.resetSeen;
 		if (!clearing) {
@@ -1634,19 +1631,22 @@ export class AgentPanelView extends ItemView {
 		}
 		// Names only - the initialize reply's list (with descriptions) wins
 		// when the CLI sent one.
-		if (init.slash_commands?.length && !this.plugin.cliCommandsDescribed) {
-			this.plugin.cliCommands = init.slash_commands.map((name) => ({ name }));
+		if (init.commands?.length && !this.plugin.cliCommandsDescribed) {
+			this.plugin.cliCommands = init.commands.map((name) => ({ name }));
 		}
 		if (tab.conversation) {
 			// An open clear stores its new id with its record, not apart from it (PRD-001.R38).
-			if (init.session_id && !tab.clear.open) {
+			if (init.sessionId && !tab.clear.open) {
 				// This device's record first: the id is recorded before the file holds it (ADR-018 Decision 1).
-				this.plugin.provenance.record(tab.conversation.id, tab.link.profileId, init.session_id, tab.link.startedFresh);
-				tab.conversation.sessionId = init.session_id;
+				this.plugin.provenance.record(tab.conversation.id, tab.link.profileId, init.sessionId, tab.link.startedFresh);
+				tab.conversation.sessionId = init.sessionId;
 				// Recorded once the CLI confirms a session, so a CLI only a panel
 				// command started cannot mark a fallback profile as the session's.
 				const session = tab.link.session;
-				if (session) tab.conversation.profileId = session.profileId;
+				if (session) {
+					tab.conversation.profileId = session.profileId;
+					tab.conversation.agent = recordedAgent(session.agent);
+				}
 			}
 			if (init.model && !clearing) tab.conversation.resolvedModel = init.model;
 			this.plugin.history.queueSave(tab.conversation);
@@ -1945,7 +1945,10 @@ export class AgentPanelView extends ItemView {
 		}
 		tab.chat.setProfile(profile.id);
 		// A stored session's profile is recorded when its CLI reports the session.
-		if (tab.conversation && !storedSession) tab.conversation.profileId = profile.id;
+		if (tab.conversation && !storedSession) {
+			tab.conversation.profileId = profile.id;
+			tab.conversation.agent = recordedAgent(profileAgent(profile));
+		}
 		tab.restore.update();
 	}
 }

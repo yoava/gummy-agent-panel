@@ -9,7 +9,7 @@ export interface RecordedTab {
 /** What a new conversation takes from its tab: profile, picks and mode (DES-005 Recording). */
 export type NewConversationFields = Pick<
 	StoredConversation,
-	"profileId" | "model" | "effort" | "permissionMode" | "permissionModePicked"
+	"profileId" | "agent" | "model" | "effort" | "permissionMode" | "permissionModePicked"
 >;
 
 export interface RecorderHost {

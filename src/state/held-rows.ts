@@ -12,11 +12,11 @@ export const HELD_CLEAR_STATUS = "Queued · clears when this turn ends";
 /** Under a message sent behind a held `/clear`, an open clear or an Undo. */
 export const HELD_SEND_STATUS = "Queued · sends in order";
 
-/** What keeps a `/clear` from running without asking: agents or background tasks run (the dialog asks), or a restore is under way. */
-export type ClearBlock = "tasks" | "restore";
+/** What keeps a `/clear` from running without asking: agents or background tasks run (the dialog asks), a restore is under way, or the agent has no `clear` (ADR-020). */
+export type ClearBlock = "tasks" | "restore" | "unsupported";
 
 /** Why a `/clear` that was held, or replayed from the held messages, did not run. */
-export type Declined = "restore" | "cancelled" | "stop-failed";
+export type Declined = "restore" | "cancelled" | "stop-failed" | "unsupported";
 
 /** What the messages say of a declined `/clear`: a note, or an error for a stop that failed; null when the user cancelled. */
 export function declineNote(cause: Declined): { text: string; error: boolean } | null {
@@ -25,6 +25,8 @@ export function declineNote(cause: Declined): { text: string; error: boolean } |
 			return { text: "Not cleared: a restore is under way.", error: false };
 		case "stop-failed":
 			return { text: STOP_FAILED, error: true };
+		case "unsupported":
+			return { text: "Not cleared: this agent cannot clear its context.", error: false };
 		case "cancelled":
 			return null;
 	}

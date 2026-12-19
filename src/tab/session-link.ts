@@ -1,7 +1,8 @@
 import { Notice } from "obsidian";
 import { profileLaunchArgs, relaunchOptions } from "../cli-args";
 import type { StoredConversation } from "../history";
-import type { ContextUsage } from "../protocol/types";
+import type { AgentCapability, AgentKind } from "../protocol/agent-client";
+import { agentCan, type ContextUsage } from "../protocol/types";
 import {
 	ClaudeSession,
 	holdAll,
@@ -16,8 +17,10 @@ import {
 import {
 	cliPermissionMode,
 	defaultProfile,
+	profileAgent,
 	profileById,
 	profileLabel,
+	recordedAgent,
 	reportedModeEntry,
 	settingsLaunchOptions,
 	type AgentPanelSettings,
@@ -163,6 +166,17 @@ export class SessionLink {
 		return this.resumeId;
 	}
 
+	/** The agent the session runs, or the one its next launch takes (ADR-020). */
+	get agent(): AgentKind {
+		const settings = this.host.settings();
+		return this.current?.agent ?? profileAgent(profileById(settings, this.profileId) ?? defaultProfile(settings));
+	}
+
+	/** Whether that agent offers `capability` (ADR-020). */
+	can(capability: AgentCapability): boolean {
+		return agentCan(this.agent, capability);
+	}
+
 	/** The session was launched without `--resume`, so the id it reports is one this panel began. */
 	get startedFresh(): boolean {
 		return this.launchedFresh;
@@ -293,6 +307,16 @@ export class SessionLink {
 		const status = this.host.tab.status;
 		const requested = profileById(settings, status.profileId);
 		const profile = requested ?? defaultProfile(settings);
+		// Codex lands with TASK-151's second slice: until then no Codex profile starts (ADR-020).
+		const agent = profileAgent(profile);
+		if (agent !== "claude") {
+			this.host.showError(
+				agent === "codex"
+					? `The "${profileLabel(profile)}" profile runs Codex, which this version cannot start yet.`
+					: `The "${profileLabel(profile)}" profile names an agent this version does not know.`
+			);
+			return false;
+		}
 		const cli = await this.host.resolveCli(profile);
 		if (!cli) {
 			this.host.showError(
@@ -334,6 +358,7 @@ export class SessionLink {
 	): SessionConfig {
 		const status = this.host.tab.status;
 		return {
+			agent: profileAgent(profile),
 			cliPath: cli.cliPath,
 			cwd: this.host.vaultPath(),
 			useWsl: cli.useWsl && process.platform === "win32",
@@ -386,7 +411,10 @@ export class SessionLink {
 					conversation.sessionId = sessionId;
 					// The fork's first reported session names the session the base comes off (PRD-005.R7).
 					if (conversation.forkBase) conversation.forkBase.sessionId = sessionId;
-					if (this.current) conversation.profileId = this.current.profileId;
+					if (this.current) {
+						conversation.profileId = this.current.profileId;
+						conversation.agent = recordedAgent(this.current.agent);
+					}
 					this.host.save(conversation);
 				}
 				this.host.onSessionChanged();
@@ -424,7 +452,8 @@ export class SessionLink {
 		if (run !== this.undoRun || this.closed) return false;
 		const settings = this.host.settings();
 		const profile = profileById(settings, this.profileId);
-		if (this.closed || !profile || !isSessionId(sessionId)) return false;
+		// An Undo belongs to `/clear`, which only an agent with `clear` runs (ADR-020).
+		if (this.closed || !profile || !isSessionId(sessionId) || !agentCan(profileAgent(profile), "clear")) return false;
 		const cli = await this.host.resolveCli(profile).catch(() => null);
 		if (!cli || run !== this.undoRun || this.closed) return false;
 		const launch = profileLaunchArgs(profile, cli);
@@ -438,7 +467,7 @@ export class SessionLink {
 		const live = { on: false };
 		const full = this.sessionEvents(profile, cli.checked ?? null);
 		const quiet: SessionEvents = {
-			onStreamMessage: (msg) => live.on && full.onStreamMessage(msg),
+			onStreamMessage: (msg, signal) => live.on && full.onStreamMessage(msg, signal),
 			onPermissionRequest: (req) =>
 				live.on ? full.onPermissionRequest(req) : Promise.resolve({ behavior: "deny", message: "The clear is being undone." }),
 			onPermissionCancelled: (id) => live.on && full.onPermissionCancelled(id),

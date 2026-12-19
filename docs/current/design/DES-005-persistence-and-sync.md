@@ -61,6 +61,7 @@ Manual verification obligations, in a desktop vault:
 | `id` | string | The file name without `.json`; overwritten from the file name on every read |
 | `sessionId` | string or null | The latest CLI session id, for `--resume` |
 | `profileId` | string, optional | The CLI profile of the conversation's session |
+| `agent` | `codex`, optional | That profile's agent, written with `profileId` and when the conversation is created (PRD-006.R1); absent is Claude Code, which is never written (`recordedAgent`), so files from before agents do not change |
 | `title` | string | See Recording; empty until the first prompt to Claude |
 | `createdAt`, `updatedAt` | number | Milliseconds since the epoch; one that is not a whole number a `Date` holds reads as the other, else both as 0 (`checkStoredTimes`) |
 | `model` | string, optional | The model pick; `""` is Default |
@@ -111,7 +112,7 @@ Migration rules:
 | `meta` | At the turn's `result`, with the turn record; holding `turn` (with `lastPromptUuid` and `sessionId` when the CLI echoed a prompt in it), when a turn ends without a `result` (the CLI exits, a send fails, the tab or the view closes mid-turn), and holding only `turn` before the next prompt when a reopened file left its last turn open; holding only `error`, when the session ends with an error; `error` with the `branch*` fields, when a branch's rewind fails and the fork is kept (DES-004 Branch) |
 | Panel command | Unless a turn runs as it starts: as it runs, a `user` message and an `assistant` message holding `pendingMarkdown` ("<title> - No answer recorded"); when its card answers or fails, and again after a Refresh, Try again or `/mcp` row action, that `assistant` message's text becomes the card's (`reportMarkdown`, or `failureMarkdown`), saved also when the tab closed meanwhile |
 
-`system/init` writes `sessionId`, with the session's profile as `profileId`, and `resolvedModel` into the conversation and queues a save; it never changes the model and effort picks. Recording the profile only then keeps a CLI that only a panel command started, on a fallback profile, from marking that profile as the session's. A model or effort pick, and a profile pick that applies to a conversation without a stored session id (DES-002), update the object in memory and reach the disk with the next save.
+The agent's readiness (Claude Code: `system/init`) writes `sessionId`, with the session's profile as `profileId` and its agent as `agent`, and `resolvedModel` into the conversation and queues a save; it never changes the model and effort picks. Recording the profile only then keeps a CLI that only a panel command started, on a fallback profile, from marking that profile as the session's. A model or effort pick, and a profile pick that applies to a conversation without a stored session id (DES-002), update the object in memory and reach the disk with the next save.
 
 ### Save path
 
@@ -131,7 +132,7 @@ Migration rules:
 
 - Ids must match `^[A-Za-z0-9_-]+$`. For any other id `load` returns null, and `save` and `delete` reject before touching the disk.
 - `readFile` returns null for a file that cannot be read or parsed (logged), that is not `version` 1 or 2, that has no `messages` array, or whose name is not a safe id. On success it sets `id` to the file name, so a stored id can never point a later save or delete at another file.
-- Values that reach a command line are checked with `isSafeArgValue` (`settings-core`): a string of 1 to 200 characters with no whitespace, no control character and none of `CMD_UNSAFE`'s characters (DES-002) that does not start with `-`. `readFile` passes each file through `migrateStoredModel`, then `dropUnsafeArgValues`: a stored `model`, `effort` or `profileId` that fails it is read as absent (Default, the default profile), and a `resolvedModel` as `""` (none reported), which keeps the format marker; `""` stays a Default pick. A `sessionId` that is no string reads as `null`; a string one is kept as stored, and only one the session-id grammar accepts (`state/session-id`, ADR-018) is ever resumed.
+- Values that reach a command line are checked with `isSafeArgValue` (`settings-core`): a string of 1 to 200 characters with no whitespace, no control character and none of `CMD_UNSAFE`'s characters (DES-002) that does not start with `-`. `readFile` passes each file through `migrateStoredModel`, then `dropUnsafeArgValues`: a stored `model`, `effort` or `profileId` that fails it is read as absent (Default, the default profile), as is an `agent` other than `claude` or `codex` (Claude Code), and a `resolvedModel` as `""` (none reported), which keeps the format marker; `""` stays a Default pick. A `sessionId` that is no string reads as `null`; a string one is kept as stored, and only one the session-id grammar accepts (`state/session-id`, ADR-018) is ever resumed.
 - Times: `readFile` runs `checkStoredTimes` (`history-file`). A `createdAt` or `updatedAt` that is not a whole number of milliseconds a `Date` holds (0 to 8.64e15) takes the other's value, and with neither usable both read as 0, so the conversation sorts last and its export dates as 1970 rather than "Invalid date"; a `pinnedAt` that is not one reads as absent.
 - Text that the exporter and the panel call string methods on: `readFile` then runs `dropNonStringText` (`history-file`). A stored `title` that is not a string becomes `""`, none (shown as "New conversation", titled by the next prompt), so the export's file name and a branch's title never see another type; an `exportPath` that is not a string is read as absent. A string is kept for its own check.
 - Messages: `readFile` last runs `checkStoredMessages` (`history-file`), so the exporter, the panel, `conversationCost` and restore only see the types the table above gives. A bad message never drops the conversation.
@@ -291,6 +292,8 @@ Migrations in `migrateRawSettings`, `sanitizeLocalGroups` and `normalizeSettings
 | `localGroups` key `usage` | `showUsage`, `usageRefresh`, `usageWarn`, `usageCrit` |
 | `localGroups` in `data.json` | Seeds this device's list (Load step 3), then leaves `data.json` |
 | Profile without `chrome`, `sandbox`, `extraArgs` | Those fields at the CLI's own default (empty) |
+| Profile without `agent` | A Claude Code profile (`profileAgent`) |
+| Profile with an `agent` other than `"claude"` or `"codex"` | Kept verbatim (a copy) through every save; read as `"unknown"`, which offers no capability and starts no session |
 
 The legacy group key `model` equals the current unit key, so it is read as the `model` unit alone and Effort keeps its own choice.
 
@@ -378,7 +381,7 @@ What is validated on read, and what is taken as stored:
 
 | Source | Validated | Taken as stored |
 | --- | --- | --- |
-| Conversation file | `version`; `messages` is an array; `id` from the file name; `sessionId` (a string kept as stored; used only as a lowercase UUID this device recorded), `model`, `effort`, `profileId`, `resolvedModel` (`isSafeArgValue`); `permissionMode` (`reopenMode`); `exportPath` before reuse; the type of `title` and of every message entry and field (`dropNonStringText`, `checkStoredMessages`) | The text of `title` and of every message, and the fields of a tool `input`, rendered only through text nodes and the rendering boundary |
+| Conversation file | `version`; `messages` is an array; `id` from the file name; `sessionId` (a string kept as stored; used only as a lowercase UUID this device recorded), `model`, `effort`, `profileId`, `resolvedModel` (`isSafeArgValue`); `agent` (`claude` or `codex`); `permissionMode` (`reopenMode`); `exportPath` before reuse; the type of `title` and of every message entry and field (`dropNonStringText`, `checkStoredMessages`) | The text of `title` and of every message, and the fields of a tool `input`, rendered only through text nodes and the rendering boundary |
 | `data.json` | Profiles; the type of every key that has a default, and the values of `defaultPermissionMode`, `tabPosition`, `theme`, `promptStyle` and the usage thresholds; `model`, `effort` and their last picks; legacy keys | Keys without a default other than the last picks |
 | Device-local values | Read as `unknown`; `localGroups` sanitized; tab ids filtered to strings and section keys to the three; width parsed and clamped; settings applied only for units that are local now | The values of those settings keys, then `normalizeSettings` |
 

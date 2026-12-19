@@ -1268,6 +1268,21 @@ async function runTurn(text) {
 		return;
 	}
 
+	if (scenario === "late-approval") {
+		// The approval contract (ADR-020): one request (a subagent's with
+		// FAKE_CLI_AGENT_ID), then the ending FAKE_CLI_ENDING names: the CLI's
+		// cancel, a `result` that leaves the request open, the process exiting,
+		// or none (the request stays open).
+		const agent = process.env.FAKE_CLI_AGENT_ID ? { agent_id: process.env.FAKE_CLI_AGENT_ID } : {};
+		const id = ask({ subtype: "can_use_tool", tool_name: "Edit", input: {}, ...agent }, () => {});
+		await sleep(30);
+		const ending = process.env.FAKE_CLI_ENDING;
+		if (ending === "cancel") out({ type: "control_cancel_request", request_id: id });
+		else if (ending === "result") finish();
+		else if (ending === "close") process.exit(0);
+		return;
+	}
+
 	if (scenario === "mcp") {
 		// Drive the client the way the real CLI drives an in-process MCP server:
 		// a request, then a notification, then another request.
