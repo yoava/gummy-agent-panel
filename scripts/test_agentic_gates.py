@@ -250,6 +250,8 @@ class ProtectedPathTests(unittest.TestCase):
             ".github/workflows/release.yml",
             "version-bump.mjs",
             "LICENSE",
+            "tests/architecture.test.mjs",
+            "tests/styles.test.mjs",
         ):
             self.assertTrue(protected.is_protected(path, ROOT), path)
         for path in ("src/main.ts", "tests/cli.test.mjs", "manifest.json", "package.json"):

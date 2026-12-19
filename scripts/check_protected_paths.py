@@ -51,6 +51,9 @@ PROTECTED_GOVERNANCE = (
     "package-lock.json",
     "tsconfig.json",
     "version-bump.mjs",
+    # Architecture and style guards from accepted ADRs (ADR-016, ADR-017).
+    "tests/architecture.test.mjs",
+    "tests/styles.test.mjs",
 )
 
 # Documentation about the gates, not a gate itself; safe for agents to edit.

@@ -174,8 +174,6 @@ In order; each is its own change with its own tasks and commits:
       was), `local-store` and `settings-core` (`storedRecord`, which also
       drops prototype keys); move them to `src/json.ts` (design rule 2).
 - Owner steps:
-  - Add `tests/architecture.test.mjs` and `tests/styles.test.mjs` to
-    `scripts/check_protected_paths.py` (protected: a patch for his yes).
   - Report the compound-command ask-rule gap (`docs/current/SECURITY.md`) to
     Claude Code upstream: the permission request carries no marker for it.
   - Answer `docs/work/research/owner-review/decisions.md` (written before

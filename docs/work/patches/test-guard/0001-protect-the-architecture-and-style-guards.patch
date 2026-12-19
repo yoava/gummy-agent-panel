@@ -1,0 +1,23 @@
+--- a/scripts/check_protected_paths.py
++++ b/scripts/check_protected_paths.py
+@@ -51,6 +51,9 @@
+     "package-lock.json",
+     "tsconfig.json",
+     "version-bump.mjs",
++    # Architecture and style guards from accepted ADRs (ADR-016, ADR-017).
++    "tests/architecture.test.mjs",
++    "tests/styles.test.mjs",
+ )
+ 
+ # Documentation about the gates, not a gate itself; safe for agents to edit.
+--- a/scripts/test_agentic_gates.py
++++ b/scripts/test_agentic_gates.py
+@@ -240,6 +240,8 @@
+             ".github/workflows/release.yml",
+             "version-bump.mjs",
+             "LICENSE",
++            "tests/architecture.test.mjs",
++            "tests/styles.test.mjs",
+         ):
+             self.assertTrue(protected.is_protected(path, ROOT), path)
+         for path in ("src/main.ts", "tests/cli.test.mjs", "manifest.json", "package.json"):

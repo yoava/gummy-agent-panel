@@ -18,6 +18,9 @@
   `RLIMIT_AS` on macOS, which refuses it and made 162 tests error; a
   timeout now kills the child's whole process group. 19 macOS failures
   remain (plan, P2).
+- **Guards protected.** The protected-path hook now blocks file-tool edits
+  to `tests/architecture.test.mjs` and `tests/styles.test.mjs`, the
+  ADR-016 and ADR-017 guards the constitution already lists as protected.
 - **Relayed answers.** The owner's answer relayed by the chief-of-staff
   session counts as his for the decisions he owns once the chief-of-staff
   skill's `cos-verify` accepts it; permission prompts stay his in each
