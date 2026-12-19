@@ -1,0 +1,134 @@
+--- a/scripts/test_agentic_gates.py
++++ b/scripts/test_agentic_gates.py
+@@ -9,7 +9,9 @@
+ import importlib.util
+ import json
+ import os
++import shlex
+ import shutil
++import signal
+ import subprocess
+ import sys
+ import tempfile
+@@ -95,14 +97,39 @@
+     return False
+ 
+ 
+-def bounds() -> dict[str, Any]:
+-    """Four seconds and 1 GiB for a child: a read that never ends fails its test, not the suite."""
++def limit_memory() -> None:
++    """1 GiB of address space for a child."""
+     import resource
+ 
+-    def limited() -> None:
+-        resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
++    resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+ 
+-    return {"timeout": 4, "preexec_fn": limited}
++
++def run_bounded(
++    args: list[str], *, input: str | None = None, timeout: float = 4, **kwargs: Any,
++) -> subprocess.CompletedProcess[str]:
++    """Run a child in its own process group, captured as text, for at most `timeout` seconds and, except on macOS (which
++    refuses RLIMIT_AS), 1 GiB. On timeout or any other exception kill the group, so nothing it started outlives the test,
++    and re-raise: a read that never ends fails its test, not the suite."""
++    with subprocess.Popen(
++        args, stdin=subprocess.PIPE if input is not None else None, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
++        text=True, start_new_session=True, preexec_fn=None if sys.platform == "darwin" else limit_memory, **kwargs,
++    ) as process:
++        try:
++            stdout, stderr = process.communicate(input, timeout=timeout)
++        except BaseException:
++            # macOS answers PermissionError for a group whose only member is an unreaped child.
++            with contextlib.suppress(ProcessLookupError, PermissionError):
++                os.killpg(process.pid, signal.SIGKILL)
++            # Not communicate(): a descendant that left the group may hold the pipes open; Popen's exit closes them.
++            process.wait()
++            raise
++    return subprocess.CompletedProcess(args, process.returncode, stdout, stderr)
++
++
++def running(pid: int) -> bool:
++    """The process exists and is not a zombie; a zombie stays where no init reaps it (a container without one)."""
++    state = subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], text=True, capture_output=True, check=False).stdout
++    return bool(state.strip()) and not state.strip().startswith("Z")
+ 
+ 
+ def isolated(temp: str, **extra: str) -> dict[str, str]:
+@@ -471,12 +498,8 @@
+                 ("fifo", "OSError"),
+             ):
+                 with self.subTest(read=read):
+-                    result = subprocess.run(
++                    result = run_bounded(
+                         [sys.executable, "-c", reader, str(SCRIPT_DIR / "check_protected_paths.py"), str(base / read)],
+-                        text=True,
+-                        capture_output=True,
+-                        check=False,
+-                        **bounds(),
+                     )
+                     self.assertEqual((result.stdout.strip(), result.returncode), (expected, 0), result.stderr)
+             # The repository's own protected paths still block below such a folder.
+@@ -688,15 +711,12 @@
+             self.assertTrue(protected.is_protected(f"{temp}/wt/branch/GNUmakefile", project))
+ 
+     def run_hook(self, path: str, project: Path = ROOT, bounded: bool = False) -> subprocess.CompletedProcess[str]:
+-        return subprocess.run(
+-            [sys.executable, str(SCRIPT_DIR / "check_protected_paths.py")],
+-            input=json.dumps({"tool_input": {"file_path": str(project / path)}}),
+-            text=True,
+-            capture_output=True,
+-            env={**os.environ, "CLAUDE_PROJECT_DIR": str(project)},
+-            check=False,
+-            **(bounds() if bounded else {}),
+-        )
++        args = [sys.executable, str(SCRIPT_DIR / "check_protected_paths.py")]
++        payload = json.dumps({"tool_input": {"file_path": str(project / path)}})
++        env = {**os.environ, "CLAUDE_PROJECT_DIR": str(project)}
++        if bounded:
++            return run_bounded(args, input=payload, env=env)
++        return subprocess.run(args, input=payload, text=True, capture_output=True, env=env, check=False)
+ 
+     def test_hook_decisions(self) -> None:
+         blocked = self.run_hook("docs/current/constitution.md")
+@@ -999,13 +1019,7 @@
+                     root = base / shape.replace(" ", "-")
+                     (root / ".claude").mkdir(parents=True)
+                     make(root / ".claude/settings.local.json")
+-                    result = subprocess.run(
+-                        [sys.executable, "-c", reader, str(SCRIPT_DIR), str(root)],
+-                        text=True,
+-                        capture_output=True,
+-                        check=False,
+-                        **bounds(),
+-                    )
++                    result = run_bounded([sys.executable, "-c", reader, str(SCRIPT_DIR), str(root)])
+                     self.assertEqual((result.stdout.strip(), result.returncode), (json.dumps(expected), 0), result.stderr)
+             # A file the user cannot read is there all the same.
+             root = base / "unreadable"
+@@ -2387,7 +2401,25 @@
+             write(root, "docs/work/tasks/r01-x/TASK-002-y.md", "# TASK-002\n")
+             self.assertTrue(any("TASK-002-y.md: task status None" in error for error in governance.check_layers(root)))
+             self.assertTrue(task.exists())
++
++
++class BoundedRunTests(unittest.TestCase):
++    def test_a_timeout_kills_everything_the_child_started(self) -> None:
++        with tempfile.TemporaryDirectory() as temp:
++            pid_file = Path(temp) / "grandchild"
++            script = f"sleep 30 & echo $! > {shlex.quote(str(pid_file))}; wait"
++            with self.assertRaises(subprocess.TimeoutExpired):
++                run_bounded(["sh", "-c", script], timeout=0.5)
++            grandchild = int(pid_file.read_text())
++            deadline = time.monotonic() + 2
++            while running(grandchild) and time.monotonic() < deadline:
++                time.sleep(0.05)
++            self.assertFalse(running(grandchild), f"grandchild {grandchild} outlived the timeout")
+ 
++    def test_a_bounded_child_runs_on_every_platform(self) -> None:
++        result = run_bounded([sys.executable, "-c", "import sys; print(sys.stdin.read())"], input="ok")
++        self.assertEqual((result.returncode, result.stdout.strip()), (0, "ok"), result.stderr)
+ 
++
+ if __name__ == "__main__":
+     unittest.main()

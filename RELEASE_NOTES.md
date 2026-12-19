@@ -14,6 +14,10 @@
   backlog, and the multi-agent decisions of 2026-10-17 into a research
   record; PRD-006 adds the Codex sign-in terms notice and asks which of those
   decisions ship in 1.1.0.
+- **Policy tests on macOS.** A child of a policy test no longer sets
+  `RLIMIT_AS` on macOS, which refuses it and made 162 tests error; a
+  timeout now kills the child's whole process group. 19 macOS failures
+  remain (plan, P2).
 - **Relayed answers.** The owner's answer relayed by the chief-of-staff
   session counts as his for the decisions he owns once the chief-of-staff
   skill's `cos-verify` accepts it; permission prompts stay his in each

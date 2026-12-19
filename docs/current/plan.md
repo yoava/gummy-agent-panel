@@ -50,11 +50,13 @@ gate below.
 Priorities (owner, 2026-12-17):
 
 - **P1: Codex support**, release 1.1.0.
-- **P2: development on macOS.** `make verify` passes only on Linux:
-  `bounds()` in `scripts/test_agentic_gates.py` sets `RLIMIT_AS`, which
-  macOS refuses ("current limit exceeds maximum limit"), so about 180 policy
-  tests error. Bound the child another way or skip the limit where the
-  platform refuses it (protected path: owner's yes on a patch).
+- **P2: development on macOS.** `make verify` passes only on Linux. The
+  `RLIMIT_AS` errors are fixed (the limit is skipped on macOS; the timeout
+  kills the child's process group). 19 policy tests still fail on macOS:
+  orchestrator scripts call GNU-only `mv -T` and `stat -c`, tests compare
+  paths without resolving macOS's `/private` temp symlink, and a failing
+  gate-slot ordering test leaves its waiters running (protected paths: a
+  patch for the owner's yes).
 
 The built plugin already installs and runs on macOS, Linux and Windows; the
 bounds and platform fixes (item 5) are fixes, not a gate on new features.
