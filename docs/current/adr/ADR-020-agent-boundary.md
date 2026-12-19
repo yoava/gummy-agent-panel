@@ -1,6 +1,6 @@
 # ADR-020 — Agent boundary for a second CLI
 
-**Status:** proposed
+**Status:** accepted (2026-12-19)
 
 ## Context
 

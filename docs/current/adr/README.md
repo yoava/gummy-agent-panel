@@ -26,6 +26,7 @@ Proposed ADRs live in `docs/work/adr/`; unresolved questions in
 | [ADR-017](ADR-017-panel-css-and-forced-theme.md) | Panel CSS architecture and forced theme | accepted (2026-10-16) |
 | [ADR-018](ADR-018-conversation-segments-for-clear.md) | Conversation segments for `/clear` | accepted (2026-10-13) |
 | [ADR-019](ADR-019-settings-page-on-the-declarative-api.md) | Settings page drawn through Obsidian's declarative settings API | accepted (2026-10-16) |
+| [ADR-020](ADR-020-agent-boundary.md) | Agent boundary for a second CLI | accepted (2026-12-19) |
 
 ## Retired
 

@@ -1,6 +1,6 @@
 # PRD-006 — Codex as a second agent
 
-**Status:** draft
+**Status:** accepted (2026-12-19)
 
 ## Problem
 

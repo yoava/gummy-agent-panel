@@ -4,8 +4,8 @@ The owner's answers to thirteen design questions for running agents other
 than Claude Code, all decided as recommended after a Codex review of the
 design. The research behind them (protocols, capability matrix, competitor
 UX, repo touch points) stays in the owner's archived notes. Nothing here
-governs; [PRD-006](../../work/product/PRD-006-codex-agent.md) and
-[ADR-020](../../work/adr/ADR-020-agent-boundary.md) carry what 1.1.0 adopts.
+governs; [PRD-006](../../current/product/PRD-006-codex-agent.md) and
+[ADR-020](../../current/adr/ADR-020-agent-boundary.md) carry what 1.1.0 adopts.
 
 ## Decisions
 
