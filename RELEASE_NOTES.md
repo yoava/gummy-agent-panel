@@ -6,6 +6,8 @@
 
 - **Priorities.** Codex support (1.1.0) is P1; `make verify` passing on
   macOS is P2.
+- **README lockup in Fraunces.** The README's color and white lockups
+  come from gummy-brand commit 79641fd; the plugin's icon is unchanged.
 - **Codex design approved.** PRD-006 and ADR-020, approved 2026-12-19,
   route every Codex approval to the user, Claude Code default included, map
   every panel mode onto Codex's approval policy and sandbox, and give each
